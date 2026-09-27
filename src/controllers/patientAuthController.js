@@ -9,11 +9,21 @@ const registryModel = require("../models/centralRegistry.model");
 //login
 
 async function login(req, res){
-    const {email, mobile, password} = req.body;
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const mobNo = String(req.body.mobNo || "").trim();
+    const password = String(req.body.password || "");
 
-     const user = await patientModel.findOne({
-        $or: [{email}, {mobNo: mobile || email}]
-     });
+    if((!email && !mobNo) || !password){
+        return res.status(400).json({
+            message:"Mobile/email and password are required"
+        });
+    }
+
+    const identifiers = [];
+    if(email) identifiers.push({email});
+    if(mobNo) identifiers.push({mobNo});
+
+    const user = await patientModel.findOne({$or: identifiers});
      if(!user){
         return res.status(401).json({
             message:"User and Password not found"

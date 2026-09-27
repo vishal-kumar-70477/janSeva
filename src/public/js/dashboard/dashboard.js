@@ -165,6 +165,18 @@ function wireForm(){
       if(wrap?.classList.contains('error')) validateField(el);
     });
   });
+
+  document.querySelectorAll('.password-toggle').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const input = btn.closest('.password-wrap')?.querySelector('input');
+      if(!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Hide' : 'Show';
+      btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      input.focus();
+    });
+  });
 }
 
 /* ============================================================
@@ -191,6 +203,15 @@ function field(f){
       <textarea name="${f.name}" rows="2" placeholder="${f.placeholder||''}" ${req}></textarea>
       <span class="err"></span></div>`;
   }
+  if(f.type === 'password'){
+    return `<div class="field"><label>${f.label}${f.optional?' <span class="hint">(optional)</span>':''}</label>
+      <div class="password-wrap">
+        <input class="password-input" type="password" name="${f.name}" placeholder="${f.placeholder||''}" ${req} ${matches}>
+        <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+      </div>
+      <span class="err"></span></div>`;
+  }
+
   return `<div class="field"><label>${f.label}${f.optional?' <span class="hint">(optional)</span>':''}</label>
     <input type="${f.type}" name="${f.name}" placeholder="${f.placeholder||''}" ${req} ${matches}>
     <span class="err"></span></div>`;
@@ -228,7 +249,7 @@ function submitLogin(e){
     credentials:'same-origin',
     body:JSON.stringify({
       email:credentials.email,
-      mobile:credentials.mobile,
+      mobNo:credentials.mobile,
       password:credentials.password
     })
   }).then(async response=>{

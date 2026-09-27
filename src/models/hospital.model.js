@@ -2,9 +2,13 @@ const mongoose = require("mongoose");
 
 const hospitalSchema = mongoose.Schema({
     hospitalId:{
-        type:mongoose.Schema.Types.ObjectId,
+        type:String,
         unique:true,
         required:[true,"hospital id is required"]
+    },
+    password:{
+        type:String,
+        required:[true,"Password is required"]
     },
     hospitalName:{
         type:String,
@@ -14,6 +18,7 @@ const hospitalSchema = mongoose.Schema({
     },
     registrationNo:{
         type:String,
+        unique:true,
         required:[true,"registration no is required"],
         trim:true
     },
@@ -146,7 +151,7 @@ const hospitalSchema = mongoose.Schema({
         "Oral and Maxillofacial Surgery"
     ]
 }],
-ambulanceServices:{
+ambulanceService:{
     type:Boolean,
     default:false
 },
@@ -154,6 +159,10 @@ networkStatus:{
     type:String,
     enum:["connected" ,"disconnected" ,"maintenance" ,"suspended"],
     default:"disconnected"
+},
+role:{
+    type:String,
+    default:"hospital"
 }
 
 },{
@@ -162,3 +171,5 @@ networkStatus:{
 
 
 const hospitalModel = new mongoose.model("Hospital",hospitalSchema);  
+
+module.exports = hospitalModel;

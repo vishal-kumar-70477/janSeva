@@ -2,12 +2,17 @@ const mongoose = require("mongoose");
 
 const emtSchema = new mongoose.Schema(
   {
+    emtId:{
+      type:String,
+      unique:true
+    },
     employeeId: {
       type: String,
       required: [true,"employee id is required"],
       unique: true,
       trim: true
     },
+
 
     fullName: {
       type: String,
@@ -23,10 +28,15 @@ const emtSchema = new mongoose.Schema(
 
     email: {
       type: String,
+      match:/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
       required: [true,"email is required"],
       unique: true,
       lowercase: true,
       trim: true
+    },
+    password:{
+      type:String,
+      required:[true,"password is required"]
     },
 
     dateOfBirth: {
@@ -60,30 +70,9 @@ const emtSchema = new mongoose.Schema(
       ],
       default:"not known"
     },
-
-    status: {
-      type: String,
-      enum: [
-        "available",
-        "on-duty",
-        "off-duty",
-        "on-leave",
-        "inactive"
-      ],
-      default: "available"
-    },
-
-    currentAmbulanceId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Ambulance",
-      default: null
-    },
-
-      
-    hospitalId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Hospital",
-      required: true
+    role:{
+      type:String,
+      default:"emt"
     }
   },{
     timestamps:true

@@ -660,11 +660,39 @@ section:nth-of-type(even) {
         rgba(0, 143, 131, 0.12);
 }
 
+.password-wrap {
+    position: relative;
+}
+
+.password-wrap .password-input {
+    padding-right: 3.2rem;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--teal);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0.2rem 0.2rem;
+    line-height: 1;
+}
+
+.password-toggle:hover {
+    color: var(--teal-dark);
+}
+
 
 /* ===== Error ===== */
 
 .field.error input,
-.field.error select {
+.field.error select,
+.field.error .password-input {
     border-color: var(--emergency);
 
     background: #FFF5F5;
