@@ -110,6 +110,75 @@ section:nth-of-type(even) {
     box-shadow: var(--shadow-card);
 }
 
+.role-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.role-photo-card {
+    overflow: hidden;
+    border-radius: 1.5rem;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    box-shadow: 0 10px 24px rgba(0, 111, 104, 0.06);
+}
+
+.role-photo-card img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+    border-bottom: 1px solid var(--border);
+}
+
+.role-photo-body {
+    padding: 1.1rem 1.1rem 1.2rem;
+}
+
+.role-photo-card h3 {
+    margin: 0 0 0.7rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--text);
+}
+
+.role-photo-card p {
+    margin: 0 0 1rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    font-size: 0.9rem;
+}
+
+.role-photo-card button {
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    background: var(--teal);
+    color: #fff;
+    padding: 0.8rem 0.9rem;
+}
+
+.admin-role-card {
+    background: #fff8f0;
+}
+
+@media (max-width: 1024px) {
+    .role-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .role-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 /* ===== Buttons ===== */
 
@@ -1153,6 +1222,374 @@ section:nth-of-type(even) {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+
+}
+/* =========================================================
+   JANSEVA AUTH ROLE CARDS
+   PHOTO BASED LOGIN ROLE SELECTION
+========================================================= */
+
+
+/* Main grid */
+
+.auth-role-grid {
+    margin-top: 1.5rem;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 1rem;
+}
+
+
+/* =========================================================
+   ROLE CARD
+========================================================= */
+
+.auth-role-card {
+    position: relative;
+
+    display: block;
+
+    width: 100%;
+
+    padding: 0;
+
+    overflow: hidden;
+
+    text-align: left;
+
+    background: #F8FCFB;
+
+    border:
+        1px solid
+        #DCEBE7;
+
+    border-radius: 20px;
+
+    cursor: pointer;
+
+    font-family: inherit;
+
+    transition:
+        transform .28s ease,
+        box-shadow .28s ease,
+        border-color .28s ease;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+}
+
+
+/* Hover */
+
+.auth-role-card:hover {
+
+    transform:
+        translateY(-5px);
+
+    border-color:
+        #16A394;
+
+    box-shadow:
+        0 20px 40px
+        rgba(0,111,104,.18);
+}
+
+
+/* Active */
+
+.auth-role-card:active {
+
+    transform:
+        translateY(-2px)
+        scale(.99);
+}
+
+
+/* =========================================================
+   IMAGE
+========================================================= */
+
+.auth-role-image {
+
+    position: relative;
+
+    width: 100%;
+
+    height: 145px;
+
+    overflow: hidden;
+
+    background:
+        #DDF3ED;
+}
+
+
+/* Image */
+
+.auth-role-image img {
+
+    width: 100%;
+
+    height: 100%;
+
+    display: block;
+
+    object-fit: cover;
+
+    object-position: center;
+
+    transition:
+        transform .55s ease;
+}
+
+
+/* Image zoom */
+
+.auth-role-card:hover
+.auth-role-image img {
+
+    transform:
+        scale(1.07);
+}
+
+
+/* =========================================================
+   IMAGE OVERLAY
+========================================================= */
+
+.auth-role-overlay {
+
+    position: absolute;
+
+    inset: 0;
+
+    background:
+        linear-gradient(
+            to top,
+            rgba(0,65,60,.70),
+            rgba(0,65,60,.10) 70%,
+            transparent
+        );
+
+    pointer-events: none;
+}
+
+
+/* =========================================================
+   ROLE ICON
+========================================================= */
+
+.auth-role-icon {
+
+    position: absolute;
+
+    left: 15px;
+
+    bottom: 13px;
+
+    width: 44px;
+
+    height: 44px;
+
+    display: grid;
+
+    place-items: center;
+
+    border-radius: 13px;
+
+    background:
+        rgba(255,255,255,.95);
+
+    color:
+        #008F83;
+
+    box-shadow:
+        0 8px 20px
+        rgba(0,0,0,.16);
+
+    backdrop-filter:
+        blur(8px);
+
+    -webkit-backdrop-filter:
+        blur(8px);
+}
+
+
+.auth-role-icon svg {
+
+    width: 21px;
+
+    height: 21px;
+
+    stroke-width: 2;
+}
+
+
+/* =========================================================
+   CONTENT
+========================================================= */
+
+.auth-role-content {
+
+    padding:
+        1rem
+        1rem
+        1.05rem;
+}
+
+
+/* Heading */
+
+.auth-role-content h3 {
+
+    margin: 0;
+
+    color:
+        #263B3A;
+
+    font-size:
+        .98rem;
+
+    line-height:
+        1.25;
+
+    font-weight:
+        800;
+}
+
+
+/* Description */
+
+.auth-role-content p {
+
+    margin:
+        .4rem 0 0;
+
+    color:
+        #667573;
+
+    font-size:
+        .78rem;
+
+    line-height:
+        1.45;
+}
+
+
+/* Continue */
+
+.auth-role-content span {
+
+    display:
+        inline-block;
+
+    margin-top:
+        .7rem;
+
+    color:
+        #008F83;
+
+    font-size:
+        .78rem;
+
+    font-weight:
+        800;
+
+    transition:
+        transform .2s ease;
+}
+
+
+/* Continue hover */
+
+.auth-role-card:hover
+.auth-role-content span {
+
+    transform:
+        translateX(5px);
+}
+
+
+/* =========================================================
+   FOCUS ACCESSIBILITY
+========================================================= */
+
+.auth-role-card:focus-visible {
+
+    outline:
+        3px solid
+        rgba(22,163,148,.35);
+
+    outline-offset:
+        3px;
+
+    border-color:
+        #16A394;
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 650px) {
+
+    .auth-role-grid {
+
+        grid-template-columns:
+            1fr;
+
+        gap:
+            .9rem;
+    }
+
+
+    .auth-role-image {
+
+        height:
+            160px;
+    }
+
+}
+
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 420px) {
+
+    .auth-role-image {
+
+        height:
+            140px;
+    }
+
+
+    .auth-role-content {
+
+        padding:
+            .9rem;
+    }
+
+
+    .auth-role-content h3 {
+
+        font-size:
+            .94rem;
+    }
+
+
+    .auth-role-content p {
+
+        font-size:
+            .75rem;
     }
 
 }

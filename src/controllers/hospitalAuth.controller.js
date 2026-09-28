@@ -72,7 +72,7 @@ async function registerHospital(req,res){
 
     res.cookie("refreshToken",refreshToken,{
         httpOnly:true,
-        secure:true,
+        secure: process.env.NODE_ENV === "production",
         sameSite:"strict",
         maxAge:7*24*60*60*1000
     });
@@ -96,9 +96,23 @@ async function registerHospital(req,res){
 
 // hospital login api
 async function loginHospital(req,res){
-    const {hospitalId,password} = req.body;
+    const {hospitalId, idOrEmail, email, password} = req.body;
+    const rawLookupValue = String(hospitalId || idOrEmail || email || "").trim();
+
+    if(!rawLookupValue || !password){
+        return res.status(400).json({
+            success:false,
+            message:"Hospital ID/email and password are required"
+        });
+    }
+
+    const lookupValue = rawLookupValue.toLowerCase();
+    const emailCandidates = [lookupValue, rawLookupValue];
     const hospital = await hospitalModel.findOne({
-        hospitalId
+        $or: [
+            { hospitalId: rawLookupValue },
+            { 'contacts.email': { $in: emailCandidates } }
+        ]
     });
 
     if(!hospital){
@@ -135,7 +149,7 @@ async function loginHospital(req,res){
 
     res.cookie("refreshToken",refreshToken,{
         httpOnly:true,
-        secure:true,
+        secure: process.env.NODE_ENV === "production",
         sameSite:"strict",
         maxAge:7*24*60*60*1000
     });
@@ -143,11 +157,76 @@ async function loginHospital(req,res){
     return res.status(200).json({
         success:true,
         message:"LoggedIn successfully",
-        accessToken
+        accessToken,
+        hospital:{
+            id:hospital._id,
+            hospitalId:hospital.hospitalId,
+            hospitalName:hospital.hospitalName,
+            role:hospital.role
+        }
     })
 }
 
+function authenticateHospital(req, res, next){
+    const authorization = req.get("Authorization") || "";
+    const [scheme, token] = authorization.split(" ");
 
+    if(scheme !== "Bearer" || !token){
+        return res.status(401).json({success:false, message:"Authentication required"});
+    }
 
+    try{
+        const payload = jwt.verify(token, config.JWT_SECRET_KEY);
+        if(payload.role !== "hospital"){
+            return res.status(403).json({success:false, message:"Hospital access required"});
+        }
+        req.hospitalId = payload.id;
+        return next();
+    }catch(error){
+        return res.status(401).json({success:false, message:"Invalid or expired token"});
+    }
+}
 
-module.exports = {registerHospital,loginHospital};
+async function getHospitalProfile(req,res){
+    const hospital = await hospitalModel.findById(req.hospitalId).select("-password").lean();
+
+    if(!hospital){
+        return res.status(404).json({success:false, message:"Hospital not found"});
+    }
+
+    return res.json({success:true, hospital});
+}
+
+async function renderHospitalDashboard(req,res){
+    const {refreshToken} = req.cookies;
+
+    if(!refreshToken){
+        return res.redirect("/");
+    }
+
+    try{
+        const payload = jwt.verify(refreshToken, config.JWT_SECRET_KEY);
+        const hospital = await hospitalModel.findById(payload.id).lean();
+
+        if(!hospital || hospital.role !== "hospital"){
+            return res.redirect("/");
+        }
+
+        return res.render("hospital/hospitalDash", {
+            hospital,
+            hospitalName: hospital.hospitalName,
+            hospitalId: hospital.hospitalId
+        });
+    }catch(error){
+        res.clearCookie("refreshToken");
+        return res.redirect("/");
+    }
+}
+
+module.exports = {
+    registerHospital,
+    loginHospital,
+    authenticateHospital,
+    getHospitalProfile,
+    renderHospitalDashboard
+};

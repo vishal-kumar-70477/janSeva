@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JanSeva — Hospital Dashboard</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{t1:'#008F83',t2:'#006F68',t3:'#16A394',bg:'#EEF7F5',sec:'#E5F2EF',soft:'#F3F9F7',card:'#F9FCFB',ink:'#263B3A',ink2:'#667573',line:'#D4E6E2',emerg:'#EF5350',ok:'#20A56B',warn:'#F4A340'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
+<link rel="stylesheet" href="/css/hospital/hospitalDash.css"></head>
+<body>
+<div class="flex min-h-screen">
+<!-- SIDEBAR -->
+<aside id="sb" class="hidden lg:flex w-64 shrink-0 flex-col bg-white border-r border-line px-4 py-5 sticky top-0 h-screen overflow-y-auto">
+ <div class="flex items-center gap-2 px-2">
+  <div class="w-10 h-10 rounded-full bg-t1 grid place-items-center text-white"><i data-lucide="heart-pulse"></i></div>
+  <div><p class="font-extrabold text-lg leading-none">JanSeva</p><p class="text-[10px] text-ink2 mt-0.5">People First. Health Always.</p></div>
+ </div>
+ <div class="mt-4 rounded-2xl bg-t1 text-white p-3 flex items-center gap-3">
+  <div class="w-9 h-9 rounded-xl bg-white/20 grid place-items-center"><i data-lucide="building-2" style="width:18px"></i></div>
+    <div><p class="text-[10px] opacity-80">Hospital Portal</p><p id="sbHospName" class="text-sm font-bold leading-tight"><%= hospital.hospitalName %></p></div>
+ </div>
+ <nav class="mt-5 grid gap-1 text-sm font-semibold text-ink2 overflow-y-auto">
+  <a data-nav="dash" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl bg-t1/10 text-t1"><i data-lucide="layout-dashboard" style="width:17px"></i>Dashboard</a>
+  <a data-nav="cases" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i data-lucide="siren" style="width:17px"></i>Incoming Emergency Cases</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">5</span></a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="file-text" style="width:17px"></i>Patient Records</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="bed" style="width:17px"></i>Bed Availability</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="stethoscope" style="width:17px"></i>Doctors &amp; Specialists</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="building" style="width:17px"></i>Departments</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="plus-circle" style="width:17px"></i>Emergency Services</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="truck" style="width:17px"></i>Ambulance</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="calendar" style="width:17px"></i>Appointments</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="folder" style="width:17px"></i>Medical Documents</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i data-lucide="bell" style="width:17px"></i>Notifications</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">3</span></a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="bar-chart-3" style="width:17px"></i>Analytics</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="hospital" style="width:17px"></i>Hospital Profile</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="settings" style="width:17px"></i>Settings</a>
+ </nav>
+ <div class="mt-auto pt-3 grid gap-2">
+  <div class="rounded-2xl bg-soft p-3 flex items-center gap-3 text-sm font-semibold cursor-pointer hover:bg-sec"><div class="w-9 h-9 rounded-xl bg-white grid place-items-center text-t1"><i data-lucide="headphones" style="width:16px"></i></div><div><p>Need Help?</p><p class="text-xs text-ink2 font-normal">JanSeva Support</p></div><i data-lucide="chevron-right" class="ml-auto text-ink2" style="width:15px"></i></div>
+  <button class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft text-sm font-semibold text-ink2"><i data-lucide="log-out" style="width:17px"></i>Logout</button>
+ </div>
+</aside>
+
+<div class="flex-1 min-w-0">
+<!-- HEADER -->
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-line">
+ <div class="flex items-center gap-3 px-4 sm:px-6 h-[68px]">
+  <button onclick="document.getElementById('mmenu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-line"><i data-lucide="menu"></i></button>
+  <div class="hidden sm:flex items-center gap-2 bg-soft rounded-full px-4 py-2.5 flex-1 max-w-md text-sm text-ink2">
+   <i data-lucide="search" style="width:16px"></i><span>Search patient, case ID, doctor, department...</span><span class="ml-auto text-xs bg-white border border-line rounded px-1.5">Ctrl+K</span>
+  </div>
+  <div class="ml-auto flex items-center gap-3">
+   <button class="relative p-2 rounded-full hover:bg-soft"><i data-lucide="bell"></i><span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-emerg text-white text-[10px] rounded-full grid place-items-center">3</span></button>
+   <span class="hidden md:flex items-center gap-1.5 bg-ok/10 text-ok text-xs font-bold px-3 py-1.5 rounded-full"><span class="w-2 h-2 rounded-full bg-ok"></span>Hospital Online</span>
+   <div class="relative">
+    <button onclick="document.getElementById('pmenu').classList.toggle('hidden')" class="flex items-center gap-2">
+     <div class="avatar">CC</div>
+    <span class="hidden sm:block text-left"><p id="hdrHospName" class="text-sm font-bold leading-none"><%= hospital.hospitalName %></p><p id="hdrHospId" class="text-[11px] text-ink2"><%= hospital.hospitalId %></p></span>
+     <i data-lucide="chevron-down" style="width:15px" class="text-ink2"></i>
+    </button>
+    <div id="pmenu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-line rounded-xl shadow-lg p-1 text-sm z-40">
+     <a class="block px-3 py-2 rounded-lg hover:bg-soft">Hospital Profile</a><a class="block px-3 py-2 rounded-lg hover:bg-soft">Settings</a><a class="block px-3 py-2 rounded-lg hover:bg-soft text-emerg">Logout</a>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="mmenu" class="hidden lg:hidden border-t border-line px-4 py-3 grid gap-1 text-sm font-semibold text-ink2 max-h-[70vh] overflow-y-auto">
+  <a class="px-2 py-2">Dashboard</a><a class="px-2 py-2">Incoming Emergency Cases</a><a class="px-2 py-2">Bed Availability</a><a class="px-2 py-2">Doctors &amp; Specialists</a><a class="px-2 py-2">Ambulance</a><a class="px-2 py-2">Hospital Profile</a>
+ </div>
+</header>
+
+<main class="p-4 sm:p-6 max-w-[1600px] mx-auto grid gap-5">
+
+<!-- ONBOARDING (first login) -->
+<div class="reveal card rounded-3xl bg-warn/10 border border-warn/30 p-5 flex flex-wrap items-center justify-between gap-4">
+ <div><p class="font-extrabold">Welcome to JanSeva Hospital Portal 👋</p><p class="text-sm text-ink2 mt-1">Let's verify your hospital information and configure your emergency readiness.</p>
+  <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs font-semibold">
+   <span class="text-ok flex items-center gap-1"><i data-lucide="check-circle-2" style="width:13px"></i>Hospital registration complete</span>
+   <span class="text-ok flex items-center gap-1"><i data-lucide="check-circle-2" style="width:13px"></i>Contact information added</span>
+   <span class="text-ok flex items-center gap-1"><i data-lucide="check-circle-2" style="width:13px"></i>Emergency services configured</span>
+   <span class="text-ink2 flex items-center gap-1"><i data-lucide="circle" style="width:13px"></i>Bed availability not configured</span>
+   <span class="text-ink2 flex items-center gap-1"><i data-lucide="circle" style="width:13px"></i>Doctors not configured</span>
+  </div>
+ </div>
+ <button class="btn shrink-0 rounded-full bg-t1 text-white px-5 py-2.5 text-sm font-semibold">Complete Hospital Setup →</button>
+</div>
+
+<!-- WELCOME + STATUS -->
+<div class="reveal grid lg:grid-cols-[2fr_1fr] gap-5">
+ <div class="card rounded-3xl bg-gradient-to-br from-t3/15 to-soft border border-line p-6 flex items-center justify-between gap-4 overflow-hidden">
+    <div><h1 class="text-2xl font-extrabold">Good morning, <span id="wHospName" class="text-t1"><%= hospital.hospitalName %></span> 👋</h1>
+   <p class="text-sm text-ink2 mt-2 max-w-lg">Your emergency care center is ready to receive and coordinate incoming patients.</p></div>
+  <svg viewBox="0 0 200 120" class="hidden sm:block w-40 h-24 shrink-0" aria-hidden="true">
+   <rect x="60" y="20" width="90" height="90" rx="6" fill="#ffffff" stroke="#D4E6E2"/>
+   <rect x="70" y="34" width="14" height="14" fill="#16A394"/><rect x="94" y="34" width="14" height="14" fill="#16A394"/><rect x="118" y="34" width="14" height="14" fill="#16A394"/>
+   <rect x="70" y="58" width="14" height="14" fill="#E5F2EF"/><rect x="94" y="58" width="14" height="14" fill="#E5F2EF"/><rect x="118" y="58" width="14" height="14" fill="#E5F2EF"/>
+   <rect x="98" y="82" width="16" height="28" fill="#008F83"/>
+   <rect x="130" y="6" width="4" height="18" fill="#EF5350"/><rect x="123" y="13" width="18" height="4" fill="#EF5350"/>
+   <rect x="10" y="70" width="46" height="30" rx="4" fill="#008F83"/>
+   <rect x="16" y="76" width="14" height="10" fill="#F9FCFB"/>
+   <circle cx="22" cy="102" r="6" fill="#263B3A"/><circle cx="46" cy="102" r="6" fill="#263B3A"/>
+  </svg>
+ </div>
+ <div class="card rounded-3xl bg-card border border-line p-5">
+  <div class="flex items-center justify-between"><p class="font-extrabold text-sm">Hospital Status</p><span class="flex items-center gap-1.5 text-ok text-xs font-bold"><span class="w-2 h-2 rounded-full bg-ok"></span>Online</span></div>
+  <div class="mt-3 grid gap-2 text-sm">
+   <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-ink2"><i data-lucide="siren" style="width:15px" class="text-t1"></i>Emergency Services</span><span class="font-bold text-ok">Available</span></div>
+   <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-ink2"><i data-lucide="truck" style="width:15px" class="text-t1"></i>Ambulance Service</span><span class="font-bold text-ok">Available</span></div>
+  </div>
+ </div>
+</div>
+
+<!-- STAT CARDS -->
+<div class="reveal grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+ <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Incoming Patients</p><p class="text-3xl font-extrabold mt-1" id="statIncoming">12</p><p class="text-xs text-ink2 mt-1">Next 30 minutes</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="ambulance"></i></div></div>
+ <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Available Beds</p><p class="text-3xl font-extrabold mt-1">24</p><p class="text-xs text-ink2 mt-1">6 ICU · 18 General</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="bed"></i></div></div>
+ <div class="card rounded-2xl bg-t1/8 border border-t1/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Doctors On Duty</p><p class="text-3xl font-extrabold mt-1">18</p><p class="text-xs text-ink2 mt-1">4 Specialists</p></div><div class="w-11 h-11 rounded-xl bg-t1/15 text-t1 grid place-items-center"><i data-lucide="stethoscope"></i></div></div>
+ <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Critical Cases</p><p class="text-3xl font-extrabold mt-1 text-emerg">3</p><p class="text-xs text-emerg font-semibold mt-1">Need immediate attention</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="triangle-alert"></i></div></div>
+</div>
+
+<!-- CASES + PRE-ARRIVAL -->
+<div class="reveal grid lg:grid-cols-[1.6fr_1fr] gap-5">
+ <div class="card rounded-3xl bg-card border border-line p-5 overflow-x-auto">
+  <div class="flex justify-between items-center px-1"><h3 class="font-extrabold">Incoming Emergency Cases</h3><a class="text-t1 text-sm font-bold">View All →</a></div>
+  <table class="w-full mt-2 min-w-[640px]">
+   <thead><tr><th>Patient</th><th>Age/Gender</th><th>Case ID</th><th>Severity</th><th>ETA</th><th>Status</th><th></th></tr></thead>
+   <tbody id="casesBody"></tbody>
+  </table>
+ </div>
+ <div class="card rounded-3xl bg-card border border-line p-5">
+  <div class="flex justify-between items-center"><h3 class="font-extrabold">Patient Information — Before Arrival</h3><span class="bg-emerg text-white text-[10px] font-bold px-2 py-1 rounded-full">CRITICAL</span></div>
+  <div class="flex items-center gap-3 mt-3" id="preArrivalAvatar"><div><p class="font-bold">Rahul Sharma</p><p class="text-xs text-ink2">52 years · Male · JAN-EMG-1024</p></div></div>
+  <p class="text-[11px] text-ink2 mt-2">Information received at 10:15 AM · <span class="font-semibold">Relevant information only</span></p>
+  <dl class="mt-3 grid grid-cols-2 gap-3 text-xs">
+   <div><dt class="text-ink2">Blood Group</dt><dd class="font-bold">O+</dd></div>
+   <div><dt class="text-ink2">Allergies</dt><dd class="font-bold">Penicillin</dd></div>
+   <div><dt class="text-ink2">Existing Conditions</dt><dd class="font-bold">Hypertension</dd></div>
+   <div><dt class="text-ink2">Current Medications</dt><dd class="font-bold">Amlodipine 5mg</dd></div>
+   <div class="col-span-2"><dt class="text-ink2">Current Symptoms</dt><dd class="font-bold">Chest pain, breathing difficulty</dd></div>
+   <div class="col-span-2"><dt class="text-ink2">Emergency Contact</dt><dd class="font-bold">Rajesh Sharma · +91 98765 43210</dd></div>
+  </dl>
+  <button class="btn mt-3 w-full rounded-full border border-line py-2 text-xs font-semibold flex items-center justify-center gap-1"><i data-lucide="lock" style="width:13px"></i>View Full Authorized Record →</button>
+ </div>
+</div>
+
+<!-- READINESS -->
+<div class="reveal card rounded-3xl bg-card border border-line p-5">
+ <div class="flex justify-between items-center"><h3 class="font-extrabold">Hospital Readiness</h3><span class="flex items-center gap-1.5 bg-ok/10 text-ok text-xs font-bold px-3 py-1.5 rounded-full"><i data-lucide="check-circle-2" style="width:14px"></i>Prepared for Arrival</span></div>
+ <div class="mt-4 grid sm:grid-cols-3 lg:grid-cols-6 gap-3 text-sm">
+  ${''}
+ </div>
+</div>
+
+<!-- BEDS + DOCTORS -->
+<div class="reveal grid lg:grid-cols-2 gap-5">
+ <div class="card rounded-3xl bg-card border border-line p-5">
+  <div class="flex justify-between items-center"><h3 class="font-extrabold">Bed Availability <span class="text-[10px] font-bold uppercase bg-soft text-ink2 px-2 py-0.5 rounded-full ml-1">Demo Data</span></h3><a class="text-t1 text-sm font-bold">Manage Beds →</a></div>
+  <div class="mt-4 grid gap-3 text-sm" id="bedsBody"></div>
+ </div>
+ <div class="card rounded-3xl bg-card border border-line p-5">
+  <div class="flex justify-between items-center"><h3 class="font-extrabold">Doctors On Duty</h3><a class="text-t1 text-sm font-bold">View All →</a></div>
+  <div class="mt-4 grid gap-3" id="docsBody"></div>
+ </div>
+</div>
+
+<!-- TIMELINE + AMBULANCE + NOTIFICATIONS -->
+<div class="reveal grid lg:grid-cols-3 gap-5">
+ <div class="card rounded-3xl bg-card border border-line p-5 lg:col-span-1">
+  <div class="flex justify-between items-center"><h3 class="font-extrabold text-sm">Emergency Case Timeline</h3><span class="flex items-center gap-1 text-emerg text-xs font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerg animate-pulse"></span>Live</span></div>
+  <p class="text-xs text-ink2">Case ID: JAN-EMG-1024</p>
+  <ol class="mt-4 grid gap-3 text-xs">
+   <li class="flex justify-between"><span class="text-ink2">10:14</span><span class="font-semibold text-ok">Emergency registered ✓</span></li>
+   <li class="flex justify-between"><span class="text-ink2">10:15</span><span class="font-semibold text-ok">Patient history retrieved ✓</span></li>
+   <li class="flex justify-between"><span class="text-ink2">10:16</span><span class="font-semibold text-ok">Hospital identified ✓</span></li>
+   <li class="flex justify-between"><span class="text-ink2">10:17</span><span class="font-semibold text-ok">Bed reserved ✓</span></li>
+   <li class="flex justify-between"><span class="text-ink2">10:18</span><span class="font-semibold text-ok">Doctor assigned ✓</span></li>
+   <li class="flex justify-between"><span class="text-ink2">now</span><span class="font-bold text-emerg">Patient on the way — ETA 8 min</span></li>
+  </ol>
+ </div>
+ <div class="card rounded-3xl bg-card border border-line p-5">
+  <div class="flex justify-between items-center"><h3 class="font-extrabold text-sm">Ambulance Coordination</h3><a class="text-t1 text-xs font-bold">View All →</a></div>
+  <div class="mt-4 grid gap-3" id="ambBody"></div>
+ </div>
+ <div class="card rounded-3xl bg-card border border-line p-5">
+  <div class="flex justify-between items-center"><h3 class="font-extrabold text-sm">Recent Notifications</h3><a class="text-t1 text-xs font-bold">View All →</a></div>
+  <ul class="mt-4 grid gap-3 text-xs" id="notifBody"></ul>
+ </div>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js"></script>
+<script src="/js/hospital/hospitalDash.js" defer></script>
+</body></html>

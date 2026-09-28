@@ -89,6 +89,14 @@ function openAuth(role){
   if(role) selectRole(roleKeyFromLabel(role)); else goStep('stepRole');
   icons();
 }
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-open-role]');
+  if (!trigger) return;
+  const role = trigger.dataset.openRole;
+  if (role) openAuth(role);
+});
+
 function closeAuth(){
   document.getElementById('auth').classList.add('hidden');
   document.body.style.overflow='';
@@ -242,19 +250,39 @@ function renderLogin(role){
 function submitLogin(e){
   e.preventDefault();
   if(!validateForm(e.target)) return false;
+
   const credentials = Object.fromEntries(new FormData(e.target).entries());
-  fetch('/janseva/patient-auth/login', {
+  const role = currentRole || 'patient';
+  let endpoint = '/janseva/patient-auth/login';
+  let payload = {
+    password: credentials.password
+  };
+
+  if(role === 'hospital'){
+    endpoint = '/janseva/hospital/auth/login-hospital';
+    payload.hospitalId = credentials.idOrEmail || credentials.hospitalId || credentials.email;
+  } else {
+    payload.email = credentials.email;
+    payload.mobNo = credentials.mobile;
+  }
+
+  fetch(endpoint, {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     credentials:'same-origin',
-    body:JSON.stringify({
-      email:credentials.email,
-      mobNo:credentials.mobile,
-      password:credentials.password
-    })
+    body:JSON.stringify(payload)
   }).then(async response=>{
     const data = await response.json();
     if(!response.ok) throw new Error(data.message || 'Login failed.');
+
+    if(role === 'hospital'){
+      if (data.accessToken) {
+        sessionStorage.setItem('janseva_hospital_token', data.accessToken);
+      }
+      window.location.href = '/janseva/hospital/auth/dashboard';
+      return;
+    }
+
     window.location.href = '/janseva/patient-auth/login';
   }).catch(error=>notify(e, error.message));
   return false;
@@ -547,13 +575,48 @@ function renderHospitalRegister(){
      <div class="privacy-note">Hospital accounts are marked <b>Verification Pending</b> until the JanSeva team confirms your registration documents.</div>
      <button class="btn mt-6 w-full rounded-full bg-teal1 text-white py-3.5 font-semibold">Submit Hospital for Verification →</button>
    </form>
-   <p class="demo-note">Demo interface — no real hospital data is stored.</p>`;
+   <p class="demo-note">Your hospital details are securely stored after submission.</p>`;
 }
-function hospitalSubmit(e){
+async function hospitalSubmit(e){
   e.preventDefault();
   if(!validateForm(e.target)) return false;
-  const name = new FormData(e.target).get('name');
-  showSuccess('hospital', name);
+
+  const form = new FormData(e.target);
+  const payload = {
+    hospitalName: form.get('name'),
+    registrationNo: form.get('regNumber'),
+    password: form.get('password'),
+    ownership: form.get('type').toLowerCase() === 'government' ? 'government' : 'private',
+    address: {
+      city: form.get('city'),
+      state: form.get('state'),
+      pincode: form.get('pin'),
+      district: form.get('address')
+    },
+    contacts: {
+      email: form.get('email'),
+      phone: form.get('phone')
+    },
+    emergencyServices: ['General Emergency'],
+    departments: ['Emergency Medicine'],
+    ambulanceService: false
+  };
+
+  try{
+    const response = await fetch('/janseva/hospital/auth/register-hospital', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.message || 'Hospital registration failed.');
+
+    sessionStorage.setItem('janseva_hospital_token', data.accessToken);
+    window.location.href = '/janseva/hospital/auth/dashboard';
+  }catch(error){
+    notify(e, error.message);
+  }
   return false;
 }
 
@@ -571,7 +634,7 @@ function showSuccess(role, name){
      <h2>Account Created Successfully</h2>
      <p class="text-ink2 mt-2 text-sm">${role==='patient' ? 'Complete your health profile to make your relevant information available when it matters.' : 'Your submission is being reviewed by the JanSeva team.'}</p>
      ${statusHtml ? `<div class="mt-3">${statusHtml}</div>` : ''}
-     <button class="btn mt-6 rounded-full bg-teal1 text-white px-7 py-3 font-semibold" onclick="window.location.href='/janseva/patient-auth/login'">
+     <button class="btn mt-6 rounded-full bg-teal1 text-white px-7 py-3 font-semibold" onclick="openAuth('${role}')">
        Go to Login →
      </button>
    </div>`;
