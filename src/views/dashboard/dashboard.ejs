@@ -12,6 +12,7 @@
 tailwind.config={theme:{extend:{colors:{teal1:'#008F83',teal2:'#16A394',teal3:'#006F68',mint:'#E8F7F3',sgreen:'#DFF3E8',bg:'#F8FCFB',ink:'#263B3A',ink2:'#667573',line:'#DCEBE7',emerg:'#EF5350',emergD:'#D9363E',ok:'#20A56B',warn:'#F4A340'},fontFamily:{sans:['Plus Jakarta Sans','system-ui','sans-serif'],hand:['Caveat','cursive']}}}}
 </script>
 <link rel="stylesheet" href="/css/dashboard/dashboard.css">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css"rel="stylesheet"/>
 </head>
 <body class="antialiased">
 <div id="mainSite">
@@ -81,10 +82,10 @@ tailwind.config={theme:{extend:{colors:{teal1:'#008F83',teal2:'#16A394',teal3:'#
    <p class="mt-4 text-ink2 text-lg">Emergency care is not just about reaching the hospital. The right information and preparation can help the receiving team get ready earlier.</p>
   </div>
   <div id="features" class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-   <article class="card reveal rounded-3xl border border-line bg-mint p-7"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-teal1 mb-4"><i data-lucide="file-text"></i></div><h3 class="font-bold text-lg">Relevant Health History</h3><p class="mt-2 text-sm text-ink2">Authorized healthcare professionals can access relevant patient information when it is needed for emergency care.</p></article>
-   <article class="card reveal rounded-3xl border border-line bg-sgreen p-7"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-teal1 mb-4"><i data-lucide="hospital"></i></div><h3 class="font-bold text-lg">Smart Hospital Coordination</h3><p class="mt-2 text-sm text-ink2">Coordinate the incoming emergency with hospital capability, resources and readiness.</p></article>
-   <article class="card reveal rounded-3xl border border-line bg-white p-7"><div class="w-12 h-12 rounded-2xl bg-mint grid place-items-center text-teal1 mb-4"><i data-lucide="stethoscope"></i></div><h3 class="font-bold text-lg">Doctor Ready Before Arrival</h3><p class="mt-2 text-sm text-ink2">Doctors receive relevant emergency information in advance so they can prepare before the patient arrives.</p></article>
-   <article class="card reveal rounded-3xl border border-line p-7" style="background:#FFF8F0"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-warn mb-4"><i data-lucide="users"></i></div><h3 class="font-bold text-lg">Specialist Escalation</h3><p class="mt-2 text-sm text-ink2">When additional expertise is needed, the case can be escalated to an appropriate specialist.</p></article>
+   <article class="card reveal rounded-3xl border border-line bg-mint p-7"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-teal1 mb-4"><i class="ri-stethoscope-fill" style="font-size: 30px;"></i></div><h3 class="font-bold text-lg">Relevant Health History</h3><p class="mt-2 text-sm text-ink2">Authorized healthcare professionals can access relevant patient information when it is needed for emergency care.</p></article>
+   <article class="card reveal rounded-3xl border border-line bg-sgreen p-7"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-teal1 mb-4"><i class="ri-hospital-fill" style="font-size: 25px;"></i></div><h3 class="font-bold text-lg">Smart Hospital Coordination</h3><p class="mt-2 text-sm text-ink2">Coordinate the incoming emergency with hospital capability, resources and readiness.</p></article>
+   <article class="card reveal rounded-3xl border border-line bg-white p-7"><div class="w-12 h-12 rounded-2xl bg-mint grid place-items-center text-teal1 mb-4"><i class="ri-first-aid-kit-fill" style="font-size: 25px;"></i></div><h3 class="font-bold text-lg">Doctor Ready Before Arrival</h3><p class="mt-2 text-sm text-ink2">Doctors receive relevant emergency information in advance so they can prepare before the patient arrives.</p></article>
+   <article class="card reveal rounded-3xl border border-line p-7" style="background:#FFF8F0"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-warn mb-4"><i class="ri-shield-cross-fill" style="font-size: 25px;"></i></div><h3 class="font-bold text-lg">Specialist Escalation</h3><p class="mt-2 text-sm text-ink2">When additional expertise is needed, the case can be escalated to an appropriate specialist.</p></article>
   </div>
  </div>
 </section>
@@ -117,10 +118,10 @@ tailwind.config={theme:{extend:{colors:{teal1:'#008F83',teal2:'#16A394',teal3:'#
   <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold">From Emergency to Treatment — One Connected Journey</h2>
   <div class="mt-14 grid md:grid-cols-4 gap-8 relative text-left">
    <div class="hidden md:block absolute top-7 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-emerg via-teal2 to-ok opacity-40"></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl bg-emerg/10 text-emerg grid place-items-center relative z-10 bg-white border border-line"><i data-lucide="siren"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 01</p><h3 class="font-bold text-lg">Emergency Registered</h3><p class="mt-1 text-sm text-ink2">An emergency case is registered through an available emergency service.</p></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-teal1"><i data-lucide="link-2"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 02</p><h3 class="font-bold text-lg">Information Connected</h3><p class="mt-1 text-sm text-ink2">Relevant patient history and current emergency information are securely connected.</p></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-teal1"><i data-lucide="building-2"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 03</p><h3 class="font-bold text-lg">Hospital Prepared</h3><p class="mt-1 text-sm text-ink2">Hospital resources, bed availability and doctors can prepare before arrival.</p></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-ok"><i data-lucide="heart-pulse"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 04</p><h3 class="font-bold text-lg">Care Begins</h3><p class="mt-1 text-sm text-ink2">The healthcare team is ready with relevant information when the patient arrives.</p></div>
+   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl bg-emerg/10 text-emerg grid place-items-center relative z-10 bg-white border border-line"><i class="ri-user-add-fill" style="font-size: 25px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 01</p><h3 class="font-bold text-lg">Emergency Registered</h3><p class="mt-1 text-sm text-ink2">An emergency case is registered through an available emergency service.</p></div>
+   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-teal1"><i class="ri-information-2-fill" style="font-size: 27px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 02</p><h3 class="font-bold text-lg">Information Connected</h3><p class="mt-1 text-sm text-ink2">Relevant patient history and current emergency information are securely connected.</p></div>
+   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-teal1"><i class="ri-check-double-fill" style="font-size: 27px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 03</p><h3 class="font-bold text-lg">Hospital Prepared</h3><p class="mt-1 text-sm text-ink2">Hospital resources, bed availability and doctors can prepare before arrival.</p></div>
+   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-ok"><i class="ri-empathize-fill" style="font-size: 27px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 04</p><h3 class="font-bold text-lg">Care Begins</h3><p class="mt-1 text-sm text-ink2">The healthcare team is ready with relevant information when the patient arrives.</p></div>
   </div>
  </div>
 </section>
@@ -163,7 +164,7 @@ tailwind.config={theme:{extend:{colors:{teal1:'#008F83',teal2:'#16A394',teal3:'#
    <h2 class="text-3xl sm:text-4xl font-extrabold">Your Health Information,<br><span class="text-teal1">Ready When It Matters.</span></h2>
    <p class="mt-4 text-ink2">JanSeva helps connect relevant health information to authorized healthcare professionals during emergency care.</p>
    <div class="mt-7 rounded-3xl border border-line bg-bg p-6">
-    <div class="flex items-center justify-between"><p class="font-bold text-teal3 text-sm">PATIENT SUMMARY</p><span class="text-[10px] font-bold uppercase bg-white border border-line px-2 py-1 rounded-full text-ink2">Demo Data</span></div>
+    <div class="flex items-center justify-between"><p class="font-bold text-teal3 text-sm">PATIENT SUMMARY</p><span class="text-[10px] font-bold uppercase bg-white border border-line px-2 py-1 rounded-full text-ink2"></span></div>
     <p class="mt-3 font-bold text-lg">Rahul Sharma <span class="text-ink2 font-medium text-sm">· 52 years · Blood Group O+</span></p>
     <div class="mt-4 grid sm:grid-cols-2 gap-4 text-sm">
      <div><p class="text-ink2 font-semibold">Current Problem</p><p>Severe chest pain<br>Breathing difficulty</p></div>
@@ -327,8 +328,9 @@ tailwind.config={theme:{extend:{colors:{teal1:'#008F83',teal2:'#16A394',teal3:'#
    </div>
   </div>
   <div class="auth-right">
-   <button onclick="closeAuth()" class="auth-close" aria-label="Close"><i data-lucide="x" style="width:16px;height:16px"></i></button>
-
+<button onclick="closeAuth()" class="auth-close" aria-label="Close">
+    <i class="ri-close-line" style="font-size: 20px;"></i>
+</button>
    <div id="stepRole" class="auth-step">
      <h2>Welcome to JanSeva</h2>
      <p class="sub">Choose your role to continue.</p>

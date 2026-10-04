@@ -6,7 +6,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{colors:{t1:'#008F83',t2:'#006F68',t3:'#16A394',bg:'#EEF7F5',sec:'#E5F2EF',soft:'#F3F9F7',card:'#F9FCFB',ink:'#263B3A',ink2:'#667573',line:'#D4E6E2',emerg:'#EF5350',ok:'#20A56B',warn:'#F4A340'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
-<link rel="stylesheet" href="/css/patient/patientDash.css"></head>
+<link rel="stylesheet" href="/css/patient/patientDash.css">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css" rel="stylesheet"/>
+</head>
 <body>
 <% const firstName = patient.fullName.split(/\s+/)[0];
     const initials = patient.fullName.split(/\s+/).map(name => name[0]).join('').slice(0, 2).toUpperCase();
@@ -18,21 +20,22 @@
 <!-- SIDEBAR -->
 <aside id="sb" class="hidden lg:flex w-64 shrink-0 flex-col bg-white border-r border-line px-4 py-6 sticky top-0 h-screen">
  <div class="flex items-center gap-2 px-2">
-  <div class="w-10 h-10 rounded-full bg-t1 grid place-items-center text-white"><i data-lucide="heart-pulse"></i></div>
+  <div class="flex items-center px-2">
+    <img src="/assets/01-janseva-logo.png" alt="JanSeva Logo" class="w-48 h-auto object-contain" style="height:70px;width:70px;"></div>
   <div><p class="font-extrabold text-lg leading-none">JanSeva</p><p class="text-[10px] text-ink2 mt-0.5">People First. Health Always.</p></div>
  </div>
  <nav class="mt-8 grid gap-1 text-sm font-semibold text-ink2">
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-t1/10 text-t1"><i data-lucide="layout-dashboard" style="width:18px"></i>Dashboard</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="heart" style="width:18px"></i>My Health</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="file-text" style="width:18px"></i>Medical History</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="folder" style="width:18px"></i>Documents</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="calendar" style="width:18px"></i>Appointments</a>
-  <a onclick="openEmg()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i data-lucide="triangle-alert" style="width:18px"></i>Emergency</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="user-round" style="width:18px"></i>Emergency Contacts</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="settings" style="width:18px"></i>Settings</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-t1/10 text-t1"><i class="ri-dashboard-line" style="width:18px; font-size: 20px;"></i>Dashboard</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-health-book-line" style="width:18px;font-size:20px;"></i>My Health</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-hourglass-fill" style="width:18px;font-size:20px;"></i>Medical History</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-folder-4-fill" style="width:18px;font-size:20px;"></i>Documents</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-calendar-schedule-fill" style="width:18px;font-size:20px;"></i>Appointments</a>
+  <a onclick="openEmg()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i class="ri-first-aid-kit-fill" style="width:18px;font-size:20px;"></i>Emergency</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-contacts-fill" style="width:18px;font-size:20px;"></i>Emergency Contacts</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-settings-2-line" style="width:18px;font-size:20px;"></i>Settings</a>
  </nav>
  <div class="mt-auto rounded-2xl bg-soft p-4 text-center">
-  <div class="w-10 h-10 rounded-xl bg-white grid place-items-center text-t1 mx-auto"><i data-lucide="shield-check"></i></div>
+  <div class="w-10 h-10 rounded-xl bg-white grid place-items-center text-t1 mx-auto"><i class="ri-profile-fill" style="font-size:25px;"></i></div>
   <p class="text-sm font-bold mt-2">Your information helps save lives.</p>
   <p class="text-xs text-ink2 mt-1">Keep your profile updated for faster, safer care.</p>
  </div>
@@ -44,10 +47,10 @@
  <div class="flex items-center gap-3 px-4 sm:px-6 h-[68px]">
   <button onclick="document.getElementById('mmenu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-line"><i data-lucide="menu"></i></button>
   <div class="hidden sm:flex items-center gap-2 bg-soft rounded-full px-4 py-2.5 flex-1 max-w-md text-sm text-ink2">
-   <i data-lucide="search" style="width:16px"></i><span>Search anything (appointments, records, hospitals...)</span>
+   <i class="ri-seo-line"></i><span>Search anything (appointments, records, hospitals...)</span>
   </div>
   <div class="ml-auto flex items-center gap-4">
-   <button class="relative p-2 rounded-full hover:bg-soft"><i data-lucide="bell"></i><span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-emerg text-white text-[10px] rounded-full grid place-items-center">3</span></button>
+   <button class="relative p-2"><i class="ri-notification-3-line" style="font-size: 22px;"></i><span class="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-4 h-4 text-center">3</span></button>
    <div class="relative">
     <button onclick="document.getElementById('pmenu').classList.toggle('hidden')" class="flex items-center gap-2">
     <div class="w-9 h-9 rounded-full bg-t1 text-white grid place-items-center font-bold text-sm"><%= initials %></div>
@@ -91,7 +94,8 @@
   <div class="card rounded-3xl bg-card border border-line p-6">
    <p class="text-xs font-bold text-ink2 uppercase">Profile Completion</p>
    <div class="mt-3 flex items-center gap-4">
-    <svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="30" fill="none" stroke="#E5F2EF" stroke-width="8"/><circle id="ring" data-completion="<%= profileCompletion %>" cx="35" cy="35" r="30" fill="none" stroke="#008F83" stroke-width="8" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 35 35)"/></svg>
+    <svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="30" fill="none" stroke="#E5F2EF" stroke-width="8"/>
+    <circle id="ring" data-completion="<%= profileCompletion %>" cx="35" cy="35" r="30" fill="none" stroke="#008F83" stroke-width="8" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 35 35)"/></svg>
     <div><p class="text-2xl font-extrabold"><%= profileCompletion %>%</p><p class="text-xs text-ink2"><%= patient.fullName %> · <%= age %> yrs<br><%= patient.bloodGroup || 'Blood group not added' %> · <%= location %></p></div>
    </div>
    <button class="btn mt-4 w-full rounded-full bg-t1 text-white py-2.5 text-sm font-semibold">Complete Profile →</button>
@@ -115,7 +119,8 @@
 
 <!-- EMERGENCY CARD -->
 <div class="reveal card rounded-3xl bg-emerg/5 border border-emerg/20 p-6 grid sm:grid-cols-[auto_1fr] gap-5 items-center">
- <div class="w-16 h-16 rounded-2xl bg-emerg/15 text-emerg grid place-items-center pulse"><i data-lucide="siren" style="width:30px;height:30px"></i></div>
+<div class="w-16 h-16 rounded-2xl bg-emerg/15 text-emerg grid place-items-center pulse"><i class="ri-aed-line" style="font-size:30px"></i>
+</div>
  <div>
   <h2 class="text-xl font-extrabold text-emerg">Need Emergency Assistance?</h2>
   <p class="text-sm text-ink2 mt-1 max-w-2xl">If you are experiencing a serious medical emergency, use your existing JanSeva profile to quickly share relevant information with emergency care teams.</p>
@@ -132,10 +137,27 @@
  <div class="flex items-center justify-between"><h2 class="text-lg font-extrabold flex items-center gap-2">Your Health Profile <i data-lucide="info" style="width:14px" class="text-ink2"></i></h2><a class="text-sm font-bold text-t1">View Full Health Profile →</a></div>
  <p class="text-sm text-ink2 mt-0.5">Important information available to authorized healthcare providers.</p>
  <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i data-lucide="droplet"></i></div><div><p class="text-xs text-ink2">Blood Group</p><p class="font-extrabold"><%= patient.bloodGroup || 'Not added' %></p></div></div><i data-lucide="chevron-right" class="text-ink2"></i></div>
-    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i data-lucide="flower"></i></div><div><p class="text-xs text-ink2">Allergies</p><p class="font-extrabold"><%= patient.allergies || 'Not added' %></p></div></div><i data-lucide="chevron-right" class="text-ink2"></i></div>
-    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i data-lucide="heart-pulse"></i></div><div><p class="text-xs text-ink2">Medical History</p><p class="font-extrabold"><%= patient.medicalHistory || 'Not added' %></p></div></div><i data-lucide="chevron-right" class="text-ink2"></i></div>
-    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i data-lucide="pill"></i></div><div><p class="text-xs text-ink2">Medications</p><p class="font-extrabold"><%= patient.medications || 'Not added' %></p></div></div><i data-lucide="chevron-right" class="text-ink2"></i></div>
+    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i class="ri-a-b" style="font-size:30px"></i></div>
+    <div>
+    <p class="text-xs text-ink2">Blood Group</p><p class="font-extrabold"><%= patient.bloodGroup || 'Not added' %></p></div>
+    </div><i data-lucide="chevron-right" class="text-ink2"></i></div>
+    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i class="ri-spy-line" style="font-size:30px"></i></div>
+    <div><p class="text-xs text-ink2">Allergies</p><p class="font-extrabold"><%= patient.allergies || 'Not added' %></p></div>
+    </div><i data-lucide="chevron-right" class="text-ink2"></i></div>
+    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i class="ri-file-history-fill" style="font-size:30px"></i></div>
+    <div><p class="text-xs text-ink2">Medical History</p><p class="font-extrabold"><%= patient.medicalHistory || 'Not added' %></p></div>
+    </div><i data-lucide="chevron-right" class="text-ink2"></i></div>
+    <div class="card rounded-2xl bg-card border border-line p-5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-t1/10 text-t1 grid place-items-center"><i class="ri-medicine-bottle-line" style="font-size:30px"></i></div>
+    <div><p class="text-xs text-ink2">Medications</p><p class="font-extrabold"><%= patient.medications || 'Not added' %></p></div>
+    </div><i data-lucide="chevron-right" class="text-ink2"></i></div>
  </div>
 </section>
 
@@ -214,4 +236,5 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js"></script>
 <script src="/js/patient/patientDash.js" defer></script>
-</body></html>
+</body>
+</html>
