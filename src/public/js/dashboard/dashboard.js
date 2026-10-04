@@ -343,7 +343,7 @@ function renderPatientStep(step){
       {name:'gender', label:'Gender', type:'select', options:['Male','Female','Other','Prefer not to say'], validate:'required'},
       {name:'mobile', label:'Mobile Number', type:'tel', placeholder:'10-digit mobile number', validate:'mobile'},
       {name:'email', label:'Email Address', type:'email', placeholder:'you@example.com', validate:'email'},
-      {name:'address', label:'Address', type:'text', placeholder:'House / street', validate:'required'},
+      {name:'district', label:'district', type:'text', placeholder:'district', validate:'required'},
       {name:'city', label:'City', type:'text', placeholder:'City', validate:'required'},
       {name:'state', label:'State', type:'text', placeholder:'State', validate:'required'},
       {name:'pin', label:'PIN Code', type:'text', placeholder:'6-digit PIN', validate:'required'},
@@ -443,7 +443,7 @@ async function patientSubmit(e, step){
         email: draft.personal.email,
         password: draft.security.password,
         address: {
-          line1: draft.personal.address,
+          district: draft.personal.district,
           city: draft.personal.city,
           state: draft.personal.state,
           pincode: draft.personal.pin
