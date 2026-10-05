@@ -109,8 +109,13 @@ async function renderPatientDashboard(req, res){
 }
 
 // register patient
+// register patient
 async function registerPatient(req,res){
+    
     const {fullName,gender,dateOfBirth,mobNo,email,password,address,emergencyContact,bloodGroup,allergies,medicalHistory,medications,additionalInfo} = req.body;
+
+    const profilePhoto = req.file;
+
 
     if(!fullName || !gender || !dateOfBirth || !mobNo || !email || !password || !address || !emergencyContact){
         return res.status(400).json({
@@ -129,6 +134,9 @@ async function registerPatient(req,res){
     }
 
     const hashPassword = await bcrypt.hash(password, 12);
+
+    const result =  await uploadFile(profilePhoto);
+
     
     const patient = await patientModel.create({
         fullName,
@@ -143,7 +151,8 @@ async function registerPatient(req,res){
         allergies,
         medicalHistory,
         medications,
-        additionalInfo
+        additionalInfo,
+        profilePhotoUrl:result.url
     });
 
     // access token 

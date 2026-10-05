@@ -49,42 +49,10 @@ const hospitalSchema = mongoose.Schema({
         }
     },
     emergencyServices:[{
-        type:String,
+        type:[String],
+        default:[],
         required:[true,"please select available emergency services"],
-        enum:[
-              "General Emergency",
-              "Triage",
-              "Resuscitation",
-              "Trauma & Accident",
-              "Cardiac Emergency",
-              "Neurological Emergency",
-              "Respiratory Emergency",
-              "Surgical Emergency",
-              "Burn Emergency",
-              "Poisoning & Toxicology",
-              "Snake Bite & Animal Bite",
-              "Pediatric Emergency",
-              "Neonatal Emergency",
-              "Obstetric Emergency",
-              "Gynecological Emergency",
-              "Orthopedic Emergency",
-              "Eye Emergency",
-              "ENT Emergency",
-              "Infectious Disease Emergency",
-              "Psychiatric Emergency",
-              "Renal & Metabolic Emergency",
-              "Endocrine Emergency",
-              "Hematological Emergency",
-              "Critical Care",
-              "Emergency Diagnostics",
-              "Emergency Laboratory Services",
-              "Emergency Radiology",
-              "Blood Bank Emergency Services",
-              "Emergency OT",
-              "Ambulance & Pre-Hospital Care",
-              "Inter-Hospital Transfer",
-              "Disaster & Mass Casualty Management"
-            ]
+        
 
     }],
     departments: [{

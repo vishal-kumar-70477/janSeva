@@ -24,8 +24,8 @@
   <a data-nav="cases" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i data-lucide="siren" style="width:17px"></i>Incoming Emergency Cases</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">5</span></a>
   <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="file-text" style="width:17px"></i>Patient Records</a>
   <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="bed" style="width:17px"></i>Bed Availability</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="stethoscope" style="width:17px"></i>Doctors &amp; Specialists</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="building" style="width:17px"></i>Departments</a>
+  <a data-nav="doctors" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i data-lucide="stethoscope" style="width:17px"></i>Doctors &amp; Specialists</a>
+  <a data-nav="departments" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i data-lucide="building" style="width:17px"></i>Departments</a>
   <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="plus-circle" style="width:17px"></i>Emergency Services</a>
   <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="truck" style="width:17px"></i>Ambulance</a>
   <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="calendar" style="width:17px"></i>Appointments</a>
@@ -70,6 +70,9 @@
 </header>
 
 <main class="p-4 sm:p-6 max-w-[1600px] mx-auto grid gap-5">
+
+<!-- ===================== DASHBOARD VIEW ===================== -->
+<div id="view-dash" class="grid gap-5">
 
 <!-- ONBOARDING (first login) -->
 <div class="reveal card rounded-3xl bg-warn/10 border border-warn/30 p-5 flex flex-wrap items-center justify-between gap-4">
@@ -186,6 +189,25 @@
   <ul class="mt-4 grid gap-3 text-xs" id="notifBody"></ul>
  </div>
 </div>
+
+</div>
+<!-- ===================== /DASHBOARD VIEW ===================== -->
+
+<!-- ===================== DOCTORS & SPECIALISTS VIEW ===================== -->
+<div id="view-doctors" class="hidden grid gap-5"></div>
+
+<!-- ===================== DOCTOR PROFILE VIEW ===================== -->
+<div id="view-doctor-profile" class="hidden grid gap-5"></div>
+
+<!-- ===================== ADD / EDIT DOCTOR VIEW ===================== -->
+<div id="view-add-doctor" class="hidden grid gap-5"></div>
+
+<!-- ===================== DEPARTMENTS VIEW ===================== -->
+<div id="view-departments" class="hidden grid gap-5"></div>
+
+<!-- ===================== DEPARTMENT DETAIL VIEW ===================== -->
+<div id="view-department-detail" class="hidden grid gap-5"></div>
+
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js"></script>
