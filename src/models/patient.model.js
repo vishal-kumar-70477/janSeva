@@ -62,6 +62,9 @@ const patientSchema = new mongoose.Schema({
     profilePhotoUrl:{
         type:String
     },
+    profilePhotoFileId:{
+        type:String
+    },
     bloodGroup:{
         type:String,
         enum:["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "None", "Not known"],
@@ -71,7 +74,7 @@ const patientSchema = new mongoose.Schema({
         type:String,
         default:"Not known"
     },
-    medicalHistory:{
+    medicalConditions:{
         type:String,
         default:"Not added"
     },
@@ -97,15 +100,8 @@ const patientSchema = new mongoose.Schema({
             trim:true
         },
         hospitalLocation:{
-            city:{
-                type:String
-            },
-            district:{
-                type:String
-            },
-            state:{
-                type:String
-            }
+            type:String,
+            trim:true
         }
         }],
         default:[]

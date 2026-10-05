@@ -22,21 +22,6 @@ function personIcon(seed, gender, size){
   </svg>`;
 }
 
-/* ---------------- DEMO DATA (replace via HospitalAPI once backend is wired) ---------------- */
-const cases=[
- {name:'Rahul Sharma',age:52,g:'M',id:'JAN-EMG-1024',sev:'CRITICAL',eta:'8 min',status:'On the way'},
- {name:'Sita Devi',age:60,g:'F',id:'JAN-EMG-1025',sev:'SERIOUS',eta:'12 min',status:'En Route'},
- {name:'Aman Kumar',age:28,g:'M',id:'JAN-EMG-1026',sev:'STABLE',eta:'20 min',status:'En Route'},
- {name:'Rekha Singh',age:45,g:'F',id:'JAN-EMG-1027',sev:'SERIOUS',eta:'18 min',status:'En Route'},
-];
-const sevColor={CRITICAL:'bg-emerg text-white',SERIOUS:'bg-warn/20 text-warn',STABLE:'bg-ok/15 text-ok'};
-document.getElementById('casesBody').innerHTML=cases.map(c=>`<tr>
- <td class="flex items-center gap-2">${personIcon(c.name,c.g,28)}${c.name}</td>
- <td>${c.age} / ${c.g}</td><td>${c.id}</td>
- <td><span class="text-[10px] font-bold px-2 py-1 rounded-full ${sevColor[c.sev]}">${c.sev}</span></td>
- <td>${c.eta}</td><td class="text-ok font-semibold">${c.status}</td>
- <td><button class="rounded-full bg-t1 text-white text-xs font-semibold px-3 py-1.5">View Case</button></td></tr>`).join('');
-
 const readiness=[
  {ic:'bed',l:'Emergency Bed',v:'Available',ok:1},{ic:'heart-pulse',l:'ICU Bed',v:'Available',ok:1},
  {ic:'building-2',l:'Emergency Dept.',v:'Ready',ok:1},{ic:'user-round-check',l:'Doctor',v:'Dr. Anil Kumar',ok:1},
@@ -49,8 +34,6 @@ const beds=[{l:'Emergency Beds',a:8,t:12},{l:'ICU Beds',a:6,t:10},{l:'General Be
 document.getElementById('bedsBody').innerHTML=beds.map(b=>`<div><div class="flex justify-between text-sm"><span class="font-semibold">${b.l}</span><span class="font-bold">${b.a} / ${b.t} Available</span></div><div class="bar mt-1"><span style="width:${Math.round(b.a/b.t*100)}%"></span></div></div>`).join('');
 
 const docs=[{n:'Dr. Anil Kumar',s:'Emergency Medicine',st:'Available',c:3},{n:'Dr. Priya Singh',s:'Cardiologist',st:'Available',c:2},{n:'Dr. Rahul Verma',s:'Neurologist',st:'Busy',c:5}];
-document.getElementById('preArrivalAvatar').insertAdjacentHTML('afterbegin', personIcon('Rahul Sharma','M',44));
-
 document.getElementById('docsBody').innerHTML=docs.map(d=>`<div class="flex items-center justify-between"><div class="flex items-center gap-3">${personIcon(d.n,d.n.includes('Priya')?'F':'M',38)}<div><p class="font-semibold text-sm">${d.n}</p><p class="text-xs text-ink2">${d.s}</p></div></div><div class="text-right"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${d.st==='Available'?'bg-ok/15 text-ok':'bg-warn/20 text-warn'}">${d.st}</span><p class="text-[10px] text-ink2 mt-1">${d.c} cases</p></div><button class="rounded-full border border-line text-xs font-semibold px-3 py-1.5 ml-2">Assign</button></div>`).join('');
 
 const ambs=[{n:'#108',p:'Rahul Sharma',eta:'8 min'},{n:'#214',p:'Sita Devi',eta:'12 min'},{n:'#332',p:'Aman Kumar',eta:'20 min'}];

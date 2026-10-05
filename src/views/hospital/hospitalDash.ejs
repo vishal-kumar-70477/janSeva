@@ -115,10 +115,10 @@
 
 <!-- STAT CARDS -->
 <div class="reveal grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
- <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Incoming Patients</p><p class="text-3xl font-extrabold mt-1" id="statIncoming">12</p><p class="text-xs text-ink2 mt-1">Next 30 minutes</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="ambulance"></i></div></div>
+ <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Incoming Patients</p><p class="text-3xl font-extrabold mt-1" id="statIncoming">0</p><p class="text-xs text-ink2 mt-1">Active emergency cases</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="ambulance"></i></div></div>
  <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Available Beds</p><p class="text-3xl font-extrabold mt-1">24</p><p class="text-xs text-ink2 mt-1">6 ICU · 18 General</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="bed"></i></div></div>
  <div class="card rounded-2xl bg-t1/8 border border-t1/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Doctors On Duty</p><p class="text-3xl font-extrabold mt-1">18</p><p class="text-xs text-ink2 mt-1">4 Specialists</p></div><div class="w-11 h-11 rounded-xl bg-t1/15 text-t1 grid place-items-center"><i data-lucide="stethoscope"></i></div></div>
- <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Critical Cases</p><p class="text-3xl font-extrabold mt-1 text-emerg">3</p><p class="text-xs text-emerg font-semibold mt-1">Need immediate attention</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="triangle-alert"></i></div></div>
+ <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Critical Cases</p><p class="text-3xl font-extrabold mt-1 text-emerg" id="statCritical">0</p><p class="text-xs text-emerg font-semibold mt-1">Need immediate attention</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="triangle-alert"></i></div></div>
 </div>
 
 <!-- CASES + PRE-ARRIVAL -->
@@ -132,15 +132,15 @@
  </div>
  <div class="card rounded-3xl bg-card border border-line p-5">
   <div class="flex justify-between items-center"><h3 class="font-extrabold">Patient Information — Before Arrival</h3><span class="bg-emerg text-white text-[10px] font-bold px-2 py-1 rounded-full">CRITICAL</span></div>
-  <div class="flex items-center gap-3 mt-3" id="preArrivalAvatar"><div><p class="font-bold">Rahul Sharma</p><p class="text-xs text-ink2">52 years · Male · JAN-EMG-1024</p></div></div>
-  <p class="text-[11px] text-ink2 mt-2">Information received at 10:15 AM · <span class="font-semibold">Relevant information only</span></p>
+  <div class="flex items-center gap-3 mt-3" id="preArrivalAvatar"><p class="text-sm text-ink2">Select an incoming case to securely review its pre-arrival information.</p></div>
+  <p class="text-[11px] text-ink2 mt-2">Patient details are available from the case view after a request arrives.</p>
   <dl class="mt-3 grid grid-cols-2 gap-3 text-xs">
-   <div><dt class="text-ink2">Blood Group</dt><dd class="font-bold">O+</dd></div>
-   <div><dt class="text-ink2">Allergies</dt><dd class="font-bold">Penicillin</dd></div>
-   <div><dt class="text-ink2">Existing Conditions</dt><dd class="font-bold">Hypertension</dd></div>
-   <div><dt class="text-ink2">Current Medications</dt><dd class="font-bold">Amlodipine 5mg</dd></div>
-   <div class="col-span-2"><dt class="text-ink2">Current Symptoms</dt><dd class="font-bold">Chest pain, breathing difficulty</dd></div>
-   <div class="col-span-2"><dt class="text-ink2">Emergency Contact</dt><dd class="font-bold">Rajesh Sharma · +91 98765 43210</dd></div>
+   <div><dt class="text-ink2">Blood Group</dt><dd class="font-bold">—</dd></div>
+   <div><dt class="text-ink2">Allergies</dt><dd class="font-bold">—</dd></div>
+   <div><dt class="text-ink2">Existing Conditions</dt><dd class="font-bold">—</dd></div>
+   <div><dt class="text-ink2">Current Medications</dt><dd class="font-bold">—</dd></div>
+   <div class="col-span-2"><dt class="text-ink2">Current Symptoms</dt><dd class="font-bold">—</dd></div>
+   <div class="col-span-2"><dt class="text-ink2">Emergency Contact</dt><dd class="font-bold">—</dd></div>
   </dl>
   <button class="btn mt-3 w-full rounded-full border border-line py-2 text-xs font-semibold flex items-center justify-center gap-1"><i data-lucide="lock" style="width:13px"></i>View Full Authorized Record →</button>
  </div>
@@ -170,14 +170,9 @@
 <div class="reveal grid lg:grid-cols-3 gap-5">
  <div class="card rounded-3xl bg-card border border-line p-5 lg:col-span-1">
   <div class="flex justify-between items-center"><h3 class="font-extrabold text-sm">Emergency Case Timeline</h3><span class="flex items-center gap-1 text-emerg text-xs font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerg animate-pulse"></span>Live</span></div>
-  <p class="text-xs text-ink2">Case ID: JAN-EMG-1024</p>
+  <p class="text-xs text-ink2">Status updates are available in each incoming case.</p>
   <ol class="mt-4 grid gap-3 text-xs">
-   <li class="flex justify-between"><span class="text-ink2">10:14</span><span class="font-semibold text-ok">Emergency registered ✓</span></li>
-   <li class="flex justify-between"><span class="text-ink2">10:15</span><span class="font-semibold text-ok">Patient history retrieved ✓</span></li>
-   <li class="flex justify-between"><span class="text-ink2">10:16</span><span class="font-semibold text-ok">Hospital identified ✓</span></li>
-   <li class="flex justify-between"><span class="text-ink2">10:17</span><span class="font-semibold text-ok">Bed reserved ✓</span></li>
-   <li class="flex justify-between"><span class="text-ink2">10:18</span><span class="font-semibold text-ok">Doctor assigned ✓</span></li>
-   <li class="flex justify-between"><span class="text-ink2">now</span><span class="font-bold text-emerg">Patient on the way — ETA 8 min</span></li>
+   <li class="text-ink2">Emergency requests sent by patients will appear in the incoming cases list.</li>
   </ol>
  </div>
  <div class="card rounded-3xl bg-card border border-line p-5">
@@ -212,4 +207,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js"></script>
 <script src="/js/hospital/hospitalDash.js" defer></script>
+<script src="/js/emergency-api.js" defer></script>
+<script src="/js/hospital/hospital-emergency-cases.js" defer></script>
 </body></html>

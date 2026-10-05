@@ -48,13 +48,11 @@ const hospitalSchema = mongoose.Schema({
             trim:true
         }
     },
-    emergencyServices:[{
-        type:[String],
-        default:[],
-        required:[true,"please select available emergency services"],
-        
-
-    }],
+    emergencyServices: {
+    type: [String],
+    default: [],
+    required: [true, "please select available emergency services"]
+     },
     departments: [{
     type: String,
     enum: [

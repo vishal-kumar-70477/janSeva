@@ -1,0 +1,19 @@
+<div id="patientData" hidden
+     data-patient="<%= JSON.stringify(patient) %>"
+     data-age="<%= typeof age !== 'undefined' ? age : '' %>"></div>
+<script>
+  (function () {
+    var el = document.getElementById('patientData');
+    window.JANSEVA_PATIENT = JSON.parse(el.dataset.patient || '{}');
+    window.JANSEVA_AGE = el.dataset.age === '' ? null : Number(el.dataset.age);
+  })();
+</script>
+
+<!-- MY PROFILE (rendered by patientDash.js) -->
+<section id="view-profile" class="hidden p-4 sm:p-6 max-w-[1500px] mx-auto"></section>
+
+<!-- COMPLETE PROFILE FLOW (rendered by patientDash.js) -->
+<section id="view-complete" class="hidden p-4 sm:p-6 max-w-[1500px] mx-auto"></section>
+
+<!-- SHARED MODAL: edit profile / edit emergency contact / upload document -->
+<div id="pfModal" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm p-4 overflow-y-auto"></div>

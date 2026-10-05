@@ -3,8 +3,8 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const config = require("../config/config");
 const counterModel = require("../models/counter.model");
-const registaryModel = require("../models/centralRegistry.model");
 const registryModel = require("../models/centralRegistry.model");
+const {uploadFile} = require("../Services/storage.service");
 
 //login
 
@@ -96,7 +96,7 @@ async function renderPatientDashboard(req, res){
             patient.emergencyContact?.fullName,
             patient.emergencyContact?.mobNo,
             patient.bloodGroup,
-            patient.medicalHistory,
+            patient.medicalConditions,
             patient.medications
         ];
         const profileCompletion = Math.round(profileFields.filter(Boolean).length / profileFields.length * 100);
@@ -108,7 +108,6 @@ async function renderPatientDashboard(req, res){
     }
 }
 
-// register patient
 // register patient
 async function registerPatient(req,res){
     
@@ -135,7 +134,7 @@ async function registerPatient(req,res){
 
     const hashPassword = await bcrypt.hash(password, 12);
 
-    const result =  await uploadFile(profilePhoto);
+    const profilePhotoUrl = profilePhoto ? (await uploadFile(profilePhoto)).url : undefined;
 
     
     const patient = await patientModel.create({
@@ -152,7 +151,7 @@ async function registerPatient(req,res){
         medicalHistory,
         medications,
         additionalInfo,
-        profilePhotoUrl:result.url
+        ...(profilePhotoUrl ? {profilePhotoUrl} : {})
     });
 
     // access token 
@@ -222,6 +221,47 @@ async function otpVerification(req,res){
 
 }
 
+function authenticatePatient(req, res, next) {
+    const authorization = req.get("Authorization") || "";
+
+    const [scheme, token] = authorization.split(" ");
+
+    const authToken =
+        scheme === "Bearer" && token
+            ? token
+            : req.cookies?.refreshToken;
+
+    if (!authToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Authentication required"
+        });
+    }
+
+    try {
+        const payload = jwt.verify(
+            authToken,
+            config.JWT_SECRET_KEY
+        );
+
+        if (payload.role && payload.role !== "patient") {
+            return res.status(403).json({
+                success: false,
+                message: "Patient access required"
+            });
+        }
+
+        req.patientId = payload.id;
+
+        next();
+
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid or expired token"
+        });
+    }
+}
 
 
 
@@ -229,5 +269,9 @@ async function otpVerification(req,res){
 
 
 
-
-module.exports = {registerPatient, login, renderPatientDashboard};
+module.exports = {
+    registerPatient,
+    login,
+    renderPatientDashboard,
+    authenticatePatient
+};

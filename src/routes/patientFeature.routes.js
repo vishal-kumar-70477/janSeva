@@ -4,8 +4,12 @@ const patientFeatureController = require("../controllers/patientFeature.controll
 const upload = require("../middlewares/upload.middleware");
 
 patientFeatureRouter.get("/getHospitals",patientFeatureController.getHospital);
-patientFeatureRouter.post("/createEmergency",patientFeatureController.createEmergency);
+patientFeatureRouter.post("/findEmergencyHospitals",patientFeatureController.findEmergencyHospitals);
+patientFeatureRouter.post("/findEmergencyHospitalsAnyDistrict",patientFeatureController.findEmergencyHospitalsAnyDistrict);
+patientFeatureRouter.get("/emergency/active",patientFeatureController.getActiveEmergency);
+patientFeatureRouter.post("/createEmergency",upload.single("reportPdf"),patientFeatureController.createEmergency);
 patientFeatureRouter.post("/uploadMedicalHistory",upload.single("reportPdf"),patientFeatureController.uploadMedicalHistory)
+// patientFeatureRouter.post("/updateProfile",patientFeatureController.updateProfile);
 
 
 

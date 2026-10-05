@@ -170,13 +170,14 @@ async function loginHospital(req,res){
 function authenticateHospital(req, res, next){
     const authorization = req.get("Authorization") || "";
     const [scheme, token] = authorization.split(" ");
+    const authToken = scheme === "Bearer" && token ? token : req.cookies?.refreshToken;
 
-    if(scheme !== "Bearer" || !token){
+    if(!authToken){
         return res.status(401).json({success:false, message:"Authentication required"});
     }
 
     try{
-        const payload = jwt.verify(token, config.JWT_SECRET_KEY);
+        const payload = jwt.verify(authToken, config.JWT_SECRET_KEY);
         if(payload.role !== "hospital"){
             return res.status(403).json({success:false, message:"Hospital access required"});
         }

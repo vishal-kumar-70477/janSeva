@@ -1,7 +1,10 @@
 const express = require("express")
 const cookieParser = require("cookie-parser")
 const patientAuthRouter = require("./routes/patientAuth.routes");
+const patientFeatureRouter = require("./routes/patientFeature.routes");
+const patientAuthController = require("./controllers/patientAuth.controller");
 const hospitalAuthRouter = require("./routes/hospitalAuth.routes");
+const hospitalEmergencyRouter = require("./routes/hospitalEmergency.routes");
 const emtAuthRouter = require("./routes/emtAuth.routes");
 
 const path = require("path");
@@ -10,8 +13,10 @@ app.use(express.json());
 app.use(express.urlencoded({extended:true}));
 app.use(cookieParser());
 app.use("/janseva/patient-auth",patientAuthRouter);
+app.use("/janseva/patient-feature",patientFeatureRouter);
 // use hospitals routes
 app.use("/janseva/hospital/auth",hospitalAuthRouter);
+app.use("/janseva/hospital/emergency",hospitalEmergencyRouter);
 
 
 
@@ -24,10 +29,16 @@ app.set("views", path.join(__dirname, "views"));
 //public
 app.use(express.static(path.join(__dirname, "public")));
 
+app.use("/janseva/patient-auth", patientAuthRouter);
+
+app.use("/janseva/patient-feature", patientFeatureRouter);
+
 
 app.get("/", (req,res)=>{
     res.render("dashboard/dashboard")
 
 })
+
+app.get("/janseva/patient/dashboard",patientAuthController.renderPatientDashboard);
 
 module.exports = app;
