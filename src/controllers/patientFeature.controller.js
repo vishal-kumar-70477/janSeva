@@ -155,95 +155,203 @@ async function createEmergency(req,res){
 }
 
 
-
-async function findEmergencyHospitals(req,res){
-    return findHospitals(req,res,false);
+async function findEmergencyHospitals(req, res) {
+    return findHospitals(req, res, false);
 }
 
-async function findEmergencyHospitalsAnyDistrict(req,res){
-    return findHospitals(req,res,true);
+async function findEmergencyHospitalsAnyDistrict(req, res) {
+    return findHospitals(req, res, true);
 }
 
-async function findHospitals(req,res,anyDistrict){
+async function findHospitals(req, res, anyDistrict) {
     let patientObjectId;
-    try{
-        patientObjectId = getPatientIdFromRequest(req);
-    }catch(error){
-        return res.status(401).json({success:false,message:"Invalid token"});
-    }
-    if(!patientObjectId){
-        return res.status(401).json({success:false,message:"Refresh token not found"});
-    }
-    try{
-        const patient = await patientModel.findById(patientObjectId).select("address").lean();
-        if(!patient){
-            return res.status(404).json({success:false,message:"Patient not found"});
-        }
-        const district = String(patient.address?.district || "").trim();
-        if(!anyDistrict && !district){
-            return res.status(400).json({success:false,message:"Add your district to find nearby hospitals"});
-        }
-        const {symptom,otherSymptom} = req.body || {};
-        if(!symptom){
-            return res.status(400).json({success:false,message:"Please select an emergency symptom"});
-        }
-        const escapedDistrict = district.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&"
-);
 
-const hospitals = await hospitalModel.find({
-    emergencyServices: {$exists:true, $ne:[]},
-    ...(anyDistrict
-        ? {}
-        : {
-            "address.district": new RegExp(
-                `^${escapedDistrict}$`,
-                "i"
-            )
+    try {
+        patientObjectId = getPatientIdFromRequest(req);
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid token"
+        });
+    }
+
+    if (!patientObjectId) {
+        return res.status(401).json({
+            success: false,
+            message: "Refresh token not found"
+        });
+    }
+
+    try {
+        const patient = await patientModel
+            .findById(patientObjectId)
+            .select("address")
+            .lean();
+
+        if (!patient) {
+            return res.status(404).json({
+                success: false,
+                message: "Patient not found"
+            });
         }
-    )
-}).select(
-    "hospitalName hospitalId address departments emergencyServices"
-).lean();
-        const preferredDepartment = resolveEmergencyDepartment(
-            symptom,
-            otherSymptom,
-            [...new Set(Object.values(SPECIALIZATION_MAP).flat().concat(["General Medicine"]))]
-        ) || "Emergency Medicine";
+
+        const district = String(
+            patient.address?.district || ""
+        ).trim();
+
+        if (!anyDistrict && !district) {
+            return res.status(400).json({
+                success: false,
+                message: "Add your district to find nearby hospitals"
+            });
+        }
+
+        const { symptom, otherSymptom } = req.body || {};
+
+        if (!symptom) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select an emergency symptom"
+            });
+        }
+
+        const escapedDistrict = district.replace(
+            /[.*+?^${}()|[\]\\]/g,
+            "\\$&"
+        );
+
+        const hospitals = await hospitalModel.find({
+            emergencyServices: {
+                $exists: true,
+                $ne: []
+            },
+
+            ...(anyDistrict
+                ? {}
+                : {
+                    "address.district": new RegExp(
+                        `^${escapedDistrict}$`,
+                        "i"
+                    )
+                })
+        }).select(
+            "hospitalName hospitalId address departments emergencyServices"
+        ).lean();
+
+        const preferredDepartment =
+            resolveEmergencyDepartment(
+                symptom,
+                otherSymptom,
+                [
+                    ...new Set(
+                        Object.values(SPECIALIZATION_MAP)
+                            .flat()
+                            .concat(["General Medicine"])
+                    )
+                ]
+            ) || "Emergency Medicine";
+
+        // Hospital ko department ke basis par remove nahi karenge
         const matches = hospitals.map(hospital => {
-            const department = resolveEmergencyDepartment(symptom,otherSymptom,hospital.departments || []);
-            return department ? {
-                hospitalId:hospital._id.toString(),
-                hospitalName:hospital.hospitalName,
-                district:hospital.address?.district || "",
-                distanceKm:null,
-                emergencyAvailable:true,
-                bedAvailable:null,
-                department,
-                specialist:specialistForDepartment(department),
-                doctor:null,
-                doctorAvailable:false
-            } : null;
-        }).filter(Boolean).sort((a,b) =>
-            Number(b.district.toLowerCase() === district.toLowerCase()) -
-            Number(a.district.toLowerCase() === district.toLowerCase()) ||
-            a.hospitalName.localeCompare(b.hospitalName)
-        ).slice(0,anyDistrict ? 10 : 5);
+
+            const department =
+                resolveEmergencyDepartment(
+                    symptom,
+                    otherSymptom,
+                    hospital.departments || []
+                );
+
+            return {
+                hospitalId: hospital._id.toString(),
+
+                hospitalName: hospital.hospitalName,
+
+                district:
+                    hospital.address?.district || "",
+
+                distanceKm: null,
+
+                emergencyAvailable: true,
+
+                bedAvailable: null,
+
+                department:
+                    department || "Emergency Medicine",
+
+                specialist:
+                    department
+                        ? specialistForDepartment(department)
+                        : "Emergency Physician",
+
+                doctor: null,
+
+                doctorAvailable: false
+            };
+        });
+
+        // Same district ke hospitals pehle
+        matches.sort((a, b) => {
+
+            const aSameDistrict =
+                a.district.trim().toLowerCase() ===
+                district.toLowerCase();
+
+            const bSameDistrict =
+                b.district.trim().toLowerCase() ===
+                district.toLowerCase();
+
+            if (aSameDistrict && !bSameDistrict) {
+                return -1;
+            }
+
+            if (!aSameDistrict && bSameDistrict) {
+                return 1;
+            }
+
+            return a.hospitalName.localeCompare(
+                b.hospitalName
+            );
+        });
+
+        const limitedMatches =
+            matches.slice(
+                0,
+                anyDistrict ? 10 : 5
+            );
 
         return res.json({
-            success:true,
-            department:preferredDepartment,
-            specialist:specialistForDepartment(preferredDepartment),
-            hospitals:matches,
-            message:matches.length ? "" : "No suitable emergency hospital was found for this symptom."
+            success: true,
+
+            patientDistrict: district,
+
+            department: preferredDepartment,
+
+            specialist:
+                specialistForDepartment(
+                    preferredDepartment
+                ),
+
+            hospitals: limitedMatches,
+
+            message:
+                limitedMatches.length
+                    ? ""
+                    : "No hospital found in your district."
         });
-    }catch(error){
-        console.error(error);
-        return res.status(500).json({success:false,message:"Could not load nearby hospitals"});
+
+    } catch (error) {
+
+        console.error(
+            "findHospitals error:",
+            error
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Could not load nearby hospitals"
+        });
     }
 }
-
 async function getActiveEmergency(req,res){
     let patientObjectId;
     try{
