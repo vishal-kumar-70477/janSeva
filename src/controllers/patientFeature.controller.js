@@ -45,10 +45,26 @@ function specialistForDepartment(department) {
 
 function getPatientIdFromRequest(req){
     const refreshToken = req.cookies.refreshToken;
-    if(!refreshToken) return null;
-    return jwt.verify(refreshToken,config.JWT_SECRET_KEY).id;
-}
 
+    console.log("🍪 Refresh Token exists:", !!refreshToken);
+
+    if(!refreshToken) return null;
+
+    try {
+        const decoded = jwt.verify(
+            refreshToken,
+            config.JWT_SECRET_KEY
+        );
+
+        console.log("🔐 Decoded refresh token:", decoded);
+        console.log("🆔 Patient ID from token:", decoded.id);
+
+        return decoded.id;
+    } catch(error) {
+        console.error("❌ JWT ERROR:", error.message);
+        return null;
+    }
+}
 // create emergency
 async function createEmergency(req,res){
     let patientObjectId;
@@ -423,63 +439,185 @@ async function getHospital(req,res){
 
 
 // upload medical history
-async function uploadMedicalHistory(req,res){
+async function uploadMedicalHistory(req, res) {
 
     const reportPdf = req.file;
-    const {title,hospitalName,hospitalLocation} = req.body;
-    let patientObjectId;
-    try{
-        patientObjectId = getPatientIdFromRequest(req);
-    }catch(error){
-        return res.status(401).json({success:false,message:"Invalid token"});
-    }
-    if(!patientObjectId){
-        return res.status(401).json({
-            success:false,
-            message:"Refresh token not found"
-        });
-    }
-    if(!reportPdf || !title){
-        return res.status(400).json({success:false,message:"A document and title are required"});
-    }
 
-    try{
+    const {
+        title,
+        hospitalName,
+        hospitalLocation,
+        department,
+        doctor,
+        year
+    } = req.body;
+
+    let patientObjectId;
+
+    try {
+
+        // 🔐 Get patient ID from refresh token
+        patientObjectId = getPatientIdFromRequest(req);
+
+        console.log("🔍 Medical History patient ID:", patientObjectId);
+
+        if (!patientObjectId) {
+            return res.status(401).json({
+                success: false,
+                message: "Patient authentication required"
+            });
+        }
+
+        // 📄 Check uploaded PDF
+        if (!reportPdf || !title) {
+            return res.status(400).json({
+                success: false,
+                message: "Title and PDF are required"
+            });
+        }
+
+        // 👤 Find patient
+        const patient = await patientModel.findById(patientObjectId);
+
+        console.log(
+            "🔍 Patient found:",
+            patient ? patient._id.toString() : "NOT FOUND"
+        );
+
+        if (!patient) {
+            return res.status(404).json({
+                success: false,
+                message: "Patient not found"
+            });
+        }
+
+        // ☁️ Upload PDF
         const result = await uploadFile(reportPdf);
+
+        // 📝 Create medical history object
         const medicalHistory = {
-            reportPdfUrl:result.url,
+            reportPdfUrl: result.url,
             title,
             hospitalName,
-            hospitalLocation
-        }
-        const patient = await patientModel.findByIdAndUpdate(patientObjectId,{
-            $push:{
-                medicalHistory
+            hospitalLocation,
+            department,
+            doctor,
+            year: year ? Number(year) : undefined,
+            fileName: reportPdf.originalname,
+            fileSize: reportPdf.size,
+            uploadedAt: new Date()
+        };
+
+        // 🏥 Existing medical history
+        let history = patient.medicalHistory;
+
+        // Old database value may be "[]"
+        if (typeof history === "string") {
+            try {
+                history = JSON.parse(history);
+            } catch (error) {
+                history = [];
             }
-        },{new:true});
-        if(!patient){
-            return res.status(404).json({success:false,message:"Patient not found"});
         }
+
+        // Make sure it is an array
+        if (!Array.isArray(history)) {
+            history = [];
+        }
+
+        // ➕ Add new record
+        await patientModel.findByIdAndUpdate(
+    patientObjectId,
+    {
+        $set: {
+            medicalHistory: history
+        }
+    },
+   {
+    returnDocument: "after",
+    runValidators: false
+}
+);
 
         return res.status(201).json({
-            success:true,
-            message:"Medical history added successfully",
-            medicalHistory:patient.medicalHistory[patient.medicalHistory.length - 1]
+            success: true,
+            message: "Medical history added successfully",
+            medicalHistory:
+                patient.medicalHistory[
+                    patient.medicalHistory.length - 1
+                ]
         });
 
+    } catch (error) {
 
-    }catch(error){
+        console.error("❌ MEDICAL HISTORY UPLOAD ERROR:");
         console.error(error);
-        return res.status(500).json({success:false,message:"Could not upload the medical document"});
+
+        return res.status(500).json({
+            success: false,
+            message:
+                error.message ||
+                "Could not upload the medical document"
+        });
     }
 }
+//getMedicalHistory(VK)
+async function getMedicalHistory(req, res) {
 
+    let patientObjectId;
 
+    try {
+        patientObjectId = getPatientIdFromRequest(req);
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Invalid token"
+        });
+    }
 
+    if (!patientObjectId) {
+        return res.status(401).json({
+            success: false,
+            message: "Refresh token not found"
+        });
+    }
+
+    try {
+
+        const patient = await patientModel
+            .findById(patientObjectId)
+            .select("medicalHistory")
+            .lean();
+
+        if (!patient) {
+            return res.status(404).json({
+                success: false,
+                message: "Patient not found"
+            });
+        }
+
+        return res.json({
+            success: true,
+            medicalHistory: patient.medicalHistory || []
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Could not fetch medical history"
+        });
+    }
+}
 module.exports = {
     getHospital,
     findEmergencyHospitals,
     findEmergencyHospitalsAnyDistrict,
     getActiveEmergency,
     createEmergency,
-    uploadMedicalHistory
+    uploadMedicalHistory,
+    uploadMedicalHistory,
+    getMedicalHistory
 };

@@ -7,6 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{colors:{t1:'#008F83',t2:'#006F68',t3:'#16A394',bg:'#EEF7F5',sec:'#E5F2EF',soft:'#F3F9F7',card:'#F9FCFB',ink:'#263B3A',ink2:'#667573',line:'#D4E6E2',emerg:'#EF5350',ok:'#20A56B',warn:'#F4A340'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
 <link rel="stylesheet" href="/css/patient/patientDash.css">
+<link rel="stylesheet" href="/css/patient/medicalHistory.css">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css" rel="stylesheet"/>
 </head>
 <body>
@@ -235,7 +236,7 @@
 </main>
 
 <%- include('partials/patientProfile') %>
-
+<%- include('partials/medicalHistory') %>
 </div>
 </div>
 
@@ -261,5 +262,6 @@
 <script src="/js/patient/patientDash.js" defer></script>
 <script src="/js/emergency-api.js" defer></script>
 <script src="/js/patient/patient-emergency-flow.js" defer></script>
+<script src="/js/patient/medicalHistory.js" defer></script>
 </body>
 </html>

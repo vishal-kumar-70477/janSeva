@@ -86,27 +86,10 @@ const patientSchema = new mongoose.Schema({
         type:String,
         default:"Not added"
     },
-    medicalHistory:{
-        type:[{
-        reportPdfUrl:{
-            type:String
-        },
-        title:{
-            type:String,
-            trim:true
-        },
-        hospitalName:{
-            type:String,
-            trim:true
-        },
-        hospitalLocation:{
-            type:String,
-            trim:true
-        }
-        }],
-        default:[]
-
-    },
+    medicalHistory: {
+    type: mongoose.Schema.Types.Mixed,
+    default: []
+},
     role:{
         type:String,
         default:"patient"

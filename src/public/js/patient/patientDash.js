@@ -353,12 +353,13 @@ function syncDashboard(first=false){
 }
 
 /* ---------- views ---------- */
-const VIEWS={dashboard:'view-dashboard',profile:'view-profile',complete:'view-complete'};
+const VIEWS={dashboard:'view-dashboard',profile:'view-profile',complete:'view-complete',medical:'view-medical-history'};
 function showView(name,anchor){
   Object.entries(VIEWS).forEach(([k,id])=>$(id)?.classList.toggle('hidden',k!==name));
   $('mmenu')?.classList.add('hidden');$('pmenu')?.classList.add('hidden');
   if(name==='profile') renderProfile();
   if(name==='complete') renderWizard();
+  if(name==='medical') window.JanSevaMedicalHistory?.render();
   refreshIcons();
   if(anchor&&$(anchor)) $(anchor).scrollIntoView({behavior:'smooth',block:'start'});
   else window.scrollTo({top:0});
@@ -621,7 +622,7 @@ const ACTIONS={
   'complete':startWizard,'wiz-back':()=>{step=Math.max(0,step-1);renderWizard();}
 };
 // Existing dashboard links/buttons are wired by their visible text (no markup changes needed).
-const NAV={'Dashboard':['dashboard'],'My Profile':['profile'],'My Health':['profile','pf-health'],'Medical History':['profile','pf-history'],
+const NAV={'Dashboard':['dashboard'],'My Profile':['profile'],'My Health':['profile','pf-health'],'Medical History':['medical'],
   'Documents':['profile','pf-docs'],'Emergency Contacts':['profile','pf-emergency'],'View Full Health Profile →':['profile','pf-health']};
 
 document.addEventListener('click',e=>{

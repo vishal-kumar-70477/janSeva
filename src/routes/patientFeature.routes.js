@@ -10,6 +10,9 @@ patientFeatureRouter.get("/emergency/active",patientFeatureController.getActiveE
 patientFeatureRouter.post("/createEmergency",upload.single("reportPdf"),patientFeatureController.createEmergency);
 patientFeatureRouter.post("/uploadMedicalHistory",upload.single("reportPdf"),patientFeatureController.uploadMedicalHistory)
 // patientFeatureRouter.post("/updateProfile",patientFeatureController.updateProfile);
+patientFeatureRouter.get( "/medicalHistory", patientFeatureController.getMedicalHistory);
+   
+   
 
 
 
