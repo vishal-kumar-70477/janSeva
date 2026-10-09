@@ -1,0 +1,80 @@
+<%# JanSeva — Doctor Dashboard (FRONTEND ONLY, demo data). No server variables are required. %>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Doctor Dashboard — JanSeva</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<!-- Shared JanSeva tokens + form styles (.field, .section-title, .status-pill ...) -->
+<link rel="stylesheet" href="/css/dashboard/dashboard.css">
+<link rel="stylesheet" href="/css/dashboard/doctorDash.css">
+</head>
+<body class="dd-body antialiased">
+
+<div class="dd-app" id="ddApp">
+
+  <!-- ============ SIDEBAR (single instance) ============ -->
+  <aside class="dd-sidebar" id="ddSidebar" aria-label="Doctor navigation">
+    <a class="dd-brand" href="#dashboard" data-act="nav" data-page="dashboard" aria-label="JanSeva Doctor Dashboard">
+      <img src="/assets/01-janseva-logo.png" alt="JanSeva">
+    </a>
+    <p class="dd-role-tag">Doctor Dashboard</p>
+    <nav id="ddNav" class="dd-nav" aria-label="Main"></nav>
+    <div class="dd-sidebar-foot">
+      <p><b>Demo mode</b></p>
+      <p>All data is fictional and changes are kept in this browser tab only. Nothing is sent to a server.</p>
+    </div>
+  </aside>
+  <div class="dd-overlay" data-act="closeNav"></div>
+
+  <!-- ============ CONTENT ============ -->
+  <div class="dd-content">
+    <header class="dd-topbar">
+      <button class="dd-icon-btn dd-hamburger" data-act="openNav" aria-label="Open navigation"><i data-lucide="menu"></i></button>
+
+      <div class="dd-search-wrap">
+        <i data-lucide="search" class="dd-search-ic"></i>
+        <input id="ddSearch" class="dd-search" type="search" autocomplete="off"
+               placeholder="Search patients, cases, appointments…" aria-label="Global search">
+        <div id="ddSearchResults" class="dd-dropdown dd-search-dd" hidden></div>
+      </div>
+
+      <div class="dd-top-right">
+        <button id="ddDutyBadge" class="dd-duty" data-act="nav" data-page="availability" title="Change duty status"></button>
+
+        <div class="dd-dd-wrap">
+          <button id="ddBell" class="dd-icon-btn" data-act="toggleDD" data-dd="ddNotifDD" aria-label="Notifications">
+            <i data-lucide="bell"></i><span id="ddBellCount" class="dd-bell-count" hidden>0</span>
+          </button>
+          <div id="ddNotifDD" class="dd-dropdown dd-notif-dd" hidden></div>
+        </div>
+
+        <div class="dd-dd-wrap">
+          <button id="ddProfileBtn" class="dd-profile-btn" data-act="toggleDD" data-dd="ddProfileDD" aria-label="Profile menu">
+            <span class="dd-avatar" id="ddAvatarTop">RS</span>
+            <span class="dd-profile-text"><b id="ddNameTop">Dr. Rahul Sharma</b><small>Cardiologist</small></span>
+            <i data-lucide="chevron-down"></i>
+          </button>
+          <div id="ddProfileDD" class="dd-dropdown dd-profile-dd" hidden></div>
+        </div>
+      </div>
+    </header>
+
+    <main id="ddMain" class="dd-main" tabindex="-1"></main>
+  </div>
+</div>
+
+<!-- Modal root (single) -->
+<div id="ddModalRoot" class="dd-modal-root" aria-live="polite"></div>
+<!-- Toasts (single) -->
+<div id="ddToasts" class="dd-toasts" aria-live="polite"></div>
+<!-- Demo logout screen -->
+<div id="ddLoggedOut" class="dd-loggedout" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js" onerror="window.__nolucide=1"></script>
+<script src="/js/dashboard/doctorDash.js" defer></script>
+</body>
+</html>
