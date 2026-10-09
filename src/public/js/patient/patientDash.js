@@ -249,15 +249,20 @@ document.addEventListener('click',e=>{
 'use strict';
 
 const CFG={
-  useApi:false,                                            // false = local-only (demo); true = POST to backend
+  useApi:true,                                            // false = local-only (demo); true = POST to backend
   updateUrl:'/janseva/patient-feature/updateProfile',      // receives nested JSON patch
   uploadUrl:'/janseva/patient-feature/uploadMedicalHistory',// existing route
-  photoUrl:'/janseva/patient-feature/profilePhoto'         // POST (file field 'profilePhoto') -> {profilePhotoUrl}; DELETE removes
+  photoUrl: '/janseva/patient-feature/profilePhoto'       // POST (file field 'profilePhoto') -> {profilePhotoUrl}; DELETE removes
 };
 
 /* ---------- state ---------- */
 const P=window.JANSEVA_PATIENT||{};
+P.profilePhoto = typeof P.profilePhoto==='string'
+  ? P.profilePhoto
+  : (P.profilePhotoUrl || (P.profilePhoto?.data ? CFG.photoUrl : ''));
 P.address=P.address||{}; P.emergencyContact=P.emergencyContact||{}; P.medicalHistory=P.medicalHistory||[];
+P.dob=P.dob||P.dateOfBirth;
+P.address.pin=P.address.pin||P.address.pincode;
 if(P.dob) P.dob=String(P.dob).slice(0,10);
 
 /* ---------- helpers ---------- */
@@ -305,8 +310,10 @@ async function save(flat){
   if(CFG.useApi){
     try{
       const r=await fetch(CFG.updateUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
-      const d=await r.json();
-      if(!r.ok) throw new Error(d.message||'Could not save your profile.');
+      const isJson=r.headers.get('content-type')?.includes('application/json');
+      const d=isJson?await r.json():null;
+      if(!r.ok) throw new Error(d?.message||`Could not save your profile (HTTP ${r.status}).`);
+      if(!d) throw new Error('The server returned an unexpected response while saving your profile.');
     }catch(err){toast(err.message||'Could not reach the server. Please try again.',true);return false;}
   }
   Object.entries(flat).forEach(([k,v])=>set(P,k,v));
@@ -318,6 +325,11 @@ const readForm=f=>{const o={};new FormData(f).forEach((v,k)=>{if(typeof v==='str
 /* ---------- dashboard sync (data-bind hooks) ---------- */
 function syncDashboard(first=false){
   const c=completion(),e=P.emergencyContact;
+  const profileComplete=c.pct===100;
+  $('welcomeLayout')?.classList.toggle('lg:grid-cols-[2fr_1fr]',!profileComplete);
+  $('welcomeGroup')?.classList.toggle('sm:grid-cols-[1.4fr_1fr]',!profileComplete);
+  $('profileCompletionCard')?.classList.toggle('hidden',profileComplete);
+  $('welcomeChecklistCard')?.classList.toggle('hidden',profileComplete);
   const vals={
     fullName:P.fullName,initials:initials(P.fullName),firstName:(P.fullName||'').split(/\s+/)[0],
     completion:c.pct+'%',
@@ -591,27 +603,137 @@ function renderSuccess(){
 }
 const startWizard=()=>{step=0;showView('complete');};
 
-/* ---------- profile photo ---------- */
-async function uploadPhoto(file){
-  if(!/^image\/(png|jpe?g|webp)$/.test(file.type)) return toast('Please choose a PNG, JPG or WebP image.',true);
-  if(file.size>2*1024*1024) return toast('Photo must be under 2 MB.',true);
-  let url;
-  if(CFG.useApi){
-    try{
-      const fd=new FormData();fd.append('profilePhoto',file);
-      const r=await fetch(CFG.photoUrl,{method:'POST',credentials:'same-origin',body:fd});
-      const d=await r.json();if(!r.ok) throw new Error(d.message||'Could not upload the photo.');
-      url=d.profilePhotoUrl;
-    }catch(err){return toast(err.message||'Could not reach the server. Please try again.',true);}
-  }else url=URL.createObjectURL(file);
-  P.profilePhoto=url;syncDashboard();renderProfile();toast('Profile photo updated.');
-}
-async function removePhoto(){
-  if(CFG.useApi){
-    try{const r=await fetch(CFG.photoUrl,{method:'DELETE',credentials:'same-origin'});if(!r.ok) throw new Error('Could not remove the photo.');}
-    catch(err){return toast(err.message||'Could not reach the server. Please try again.',true);}
+
+
+
+
+
+
+/* ---------- Profile Photo Upload ---------- */
+
+async function uploadPhoto(file) {
+  if (!file) {
+    return;
   }
-  P.profilePhoto='';syncDashboard();renderProfile();toast('Profile photo removed.');
+
+  // Validate image type
+  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+    toast(
+      'Please choose a PNG, JPG or WebP image.',
+      true
+    );
+    return;
+  }
+
+  // Validate image size: maximum 2 MB
+  if (file.size > 2 * 1024 * 1024) {
+    toast('Photo must be under 2 MB.', true);
+    return;
+  }
+
+  // Upload photo to the backend
+  if (CFG.useApi) {
+    try {
+      const fd = new FormData();
+
+      fd.append('profilePhoto', file);
+
+      const response = await fetch(CFG.photoUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: fd
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || 'Could not upload the photo.'
+        );
+      }
+
+      // Set the saved photo URL
+      const baseUrl =
+        data.profilePhotoUrl || CFG.photoUrl;
+
+      P.profilePhoto =
+        baseUrl +
+        (baseUrl.includes('?') ? '&' : '?') +
+        't=' + Date.now();
+
+    } catch (error) {
+      toast(
+        error.message || 'Could not upload the photo.',
+        true
+      );
+      return;
+    }
+  } else {
+    // Show local preview when API is disabled
+    if (
+      P.profilePhoto &&
+      P.profilePhoto.startsWith('blob:')
+    ) {
+      URL.revokeObjectURL(P.profilePhoto);
+    }
+
+    P.profilePhoto = URL.createObjectURL(file);
+  }
+
+  // Refresh dashboard and profile
+  syncDashboard();
+  renderProfile();
+
+  toast('Profile photo updated.');
+}
+
+
+/* ---------- Remove Profile Photo ---------- */
+
+async function removePhoto() {
+  // Remove photo from the backend
+  if (CFG.useApi) {
+    try {
+      const response = await fetch(CFG.photoUrl, {
+        method: 'DELETE',
+        credentials: 'same-origin'
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(
+          () => ({})
+        );
+
+        throw new Error(
+          data.message || 'Could not remove the photo.'
+        );
+      }
+
+    } catch (error) {
+      toast(
+        error.message || 'Could not remove the photo.',
+        true
+      );
+      return;
+    }
+  } else {
+    // Release local preview memory
+    if (
+      P.profilePhoto &&
+      P.profilePhoto.startsWith('blob:')
+    ) {
+      URL.revokeObjectURL(P.profilePhoto);
+    }
+  }
+
+  // Clear the photo
+  P.profilePhoto = '';
+
+  // Refresh dashboard and profile
+  syncDashboard();
+  renderProfile();
+
+  toast('Profile photo removed.');
 }
 
 /* ---------- event wiring ---------- */
@@ -621,36 +743,50 @@ const ACTIONS={
   'change-photo':()=>$('pfPhotoInput')?.click(),'remove-photo':removePhoto,
   'complete':startWizard,'wiz-back':()=>{step=Math.max(0,step-1);renderWizard();}
 };
-// Existing dashboard links/buttons are wired by their visible text (no markup changes needed).
-const NAV={'Dashboard':['dashboard'],'My Profile':['profile'],'My Health':['profile','pf-health'],'Medical History':['medical'],
-  'Documents':['profile','pf-docs'],'Emergency Contacts':['profile','pf-emergency'],'View Full Health Profile →':['profile','pf-health']};
+const NAV={
+  'Dashboard':['dashboard'],'My Profile':['profile'],'My Health':['profile','pf-health'],
+  'Medical History':['medical'],'Documents':['profile','pf-docs'],
+  'Emergency Contacts':['profile','pf-emergency'],'View Full Health Profile →':['profile','pf-health']
+};
 
 document.addEventListener('click',e=>{
   if(e.target.id==='pfModal') return closeModal();
-  const a=e.target.closest('[data-action],a,button'); if(!a) return;
+  const a=e.target.closest('[data-action],a,button');
+  if(!a) return;
   const act=a.dataset.action;
   if(act) return ACTIONS[act]?.();
   if(a.closest('#view-profile,#view-complete,#pfModal')) return;
-  const t=a.textContent.replace(/\s+/g,' ').trim();
-  if(/^Complete (My )?Profile/.test(t)) return startWizard();
-  if(a.closest('aside,#mmenu,#pmenu,main')&&NAV[t]) showView(...NAV[t]);
+  const text=a.textContent.replace(/\s+/g,' ').trim();
+  if(/^Complete (My )?Profile/.test(text)) return startWizard();
+  if(a.closest('aside,#mmenu,#pmenu,main')&&NAV[text]) showView(...NAV[text]);
 });
 document.addEventListener('submit',async e=>{
-  const f=e.target;
-  if(f.id==='wizForm'){e.preventDefault();wizNext(f);}
-  else if(f.id==='pfModalForm'){
+  const form=e.target;
+  if(form.id==='wizForm'){
     e.preventDefault();
-    const b=f.querySelector('[type=submit]');b.disabled=true;
-    try{await modalSubmit?.(f);}finally{b.disabled=false;}
+    await wizNext(form);
+  }else if(form.id==='pfModalForm'){
+    e.preventDefault();
+    const button=form.querySelector('[type=submit]');
+    button.disabled=true;
+    try{await modalSubmit?.(form);}finally{button.disabled=false;}
   }
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='pfPhotoInput'){const f=e.target.files[0];e.target.value='';if(f) uploadPhoto(f);return;}
+  if(e.target.id==='pfPhotoInput'){
+    const file=e.target.files[0];
+    e.target.value='';
+    if(file) uploadPhoto(file);
+    return;
+  }
   if(e.target.id!=='allergyType') return;
-  const show=e.target.value==='Other',w=$('allergyOther');
-  w.classList.toggle('hidden',!show);w.querySelector('input').required=show;
+  const show=e.target.value==='Other',wrap=$('allergyOther');
+  wrap.classList.toggle('hidden',!show);
+  wrap.querySelector('input').required=show;
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pfModal').classList.contains('hidden')) closeModal();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('pfModal').classList.contains('hidden')) closeModal();
+});
 
 syncDashboard(true);
 window.JanSevaProfile={showView,startWizard,getPatient:()=>P,completion};

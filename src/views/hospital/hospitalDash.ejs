@@ -65,7 +65,7 @@
   </div>
  </div>
  <div id="mmenu" class="hidden lg:hidden border-t border-line px-4 py-3 grid gap-1 text-sm font-semibold text-ink2 max-h-[70vh] overflow-y-auto">
-  <a class="px-2 py-2">Dashboard</a><a class="px-2 py-2">Incoming Emergency Cases</a><a class="px-2 py-2">Bed Availability</a><a class="px-2 py-2">Doctors &amp; Specialists</a><a class="px-2 py-2">Ambulance</a><a class="px-2 py-2">Hospital Profile</a>
+ <a data-nav="dash" class="px-2 py-2">Dashboard</a><a data-nav="cases" class="px-2 py-2">Incoming Emergency Cases</a><a class="px-2 py-2">Bed Availability</a><a class="px-2 py-2">Doctors &amp; Specialists</a><a class="px-2 py-2">Ambulance</a><a class="px-2 py-2">Hospital Profile</a>
  </div>
 </header>
 
@@ -122,9 +122,9 @@
 </div>
 
 <!-- CASES + PRE-ARRIVAL -->
-<div class="reveal grid lg:grid-cols-[1.6fr_1fr] gap-5">
+<div id="incomingCases" class="reveal grid lg:grid-cols-[1.6fr_1fr] gap-5">
  <div class="card rounded-3xl bg-card border border-line p-5 overflow-x-auto">
-  <div class="flex justify-between items-center px-1"><h3 class="font-extrabold">Incoming Emergency Cases</h3><a class="text-t1 text-sm font-bold">View All →</a></div>
+ <div class="flex justify-between items-center px-1"><h3 class="font-extrabold">Incoming Emergency Cases</h3><a href="#incomingCases" class="text-t1 text-sm font-bold">View All →</a></div>
   <table class="w-full mt-2 min-w-[640px]">
    <thead><tr><th>Patient</th><th>Age/Gender</th><th>Case ID</th><th>Severity</th><th>ETA</th><th>Status</th><th></th></tr></thead>
    <tbody id="casesBody"></tbody>
@@ -207,6 +207,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js"></script>
 <script src="/js/hospital/hospitalDash.js" defer></script>
-<script src="/js/emergency-api.js" defer></script>
+<script src="/js/patient/emergency-api.js" defer></script>
 <script src="/js/hospital/hospital-emergency-cases.js" defer></script>
 </body></html>

@@ -103,17 +103,10 @@ function refresh() {
     syncNav();
 }
 async function loadMedicalHistory(){
-
     try {
-
-        const response = await fetch(
-            '/janseva/patient-feature/medicalHistory',
-            {
-                method: 'GET',
-                credentials: 'same-origin'
-            }
-        );
-
+        const response = await fetch('/janseva/patient-feature/getMedicalHistory', {
+            credentials: 'same-origin'
+        });
         const data = await response.json();
 
         if(!response.ok || !data.success){
@@ -123,7 +116,7 @@ async function loadMedicalHistory(){
         }
 
         records = (data.medicalHistory || []).map(r => ({
-            id: r._id,
+            id: String(r._id),
 
             title: r.title || '',
 

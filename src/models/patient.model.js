@@ -40,6 +40,7 @@ const patientSchema = new mongoose.Schema({
         required:[true,"password is required"]
     },
     address:{
+       street:String,
        city:String,
        district:String,
        state:String,
@@ -59,9 +60,22 @@ const patientSchema = new mongoose.Schema({
             trim:true
         }
     },
-    profilePhotoUrl:{
-        type:String
-    },
+    
+    profilePhoto: {
+       data: {
+       type: Buffer,
+      default: undefined
+     },
+    contentType: {
+    type: String,
+    default: undefined
+     },
+    updatedAt: {
+    type: Date,
+    default: undefined
+  }
+},
+
     profilePhotoFileId:{
         type:String
     },
@@ -86,10 +100,6 @@ const patientSchema = new mongoose.Schema({
         type:String,
         default:"Not added"
     },
-    medicalHistory: {
-    type: mongoose.Schema.Types.Mixed,
-    default: []
-},
     role:{
         type:String,
         default:"patient"

@@ -130,10 +130,16 @@ const STATUS_BADGE={
 /* ---------------- View routing ---------------- */
 const VIEWS=['dash','doctors','doctor-profile','add-doctor','departments','department-detail'];
 function showView(name){
-  VIEWS.forEach(v=>{ const el=document.getElementById('view-'+v); if(el) el.classList.toggle('hidden', v!==name); });
+  const viewName=name==='cases'?'dash':name;
+  VIEWS.forEach(v=>{ const el=document.getElementById('view-'+v); if(el) el.classList.toggle('hidden', v!==viewName); });
   document.querySelectorAll('.nav-link').forEach(a=>a.classList.toggle('active', a.dataset.nav===name || (name==='doctor-profile'&&a.dataset.nav==='doctors') || (name==='add-doctor'&&a.dataset.nav==='doctors') || (name==='department-detail'&&a.dataset.nav==='departments')));
   document.getElementById('mmenu')?.classList.add('hidden');
-  window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='cases'){
+    window.dispatchEvent(new Event('janseva:cases-changed'));
+    requestAnimationFrame(()=>document.getElementById('incomingCases')?.scrollIntoView({behavior:'smooth',block:'start'}));
+  }else{
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
   icons();
 }
 document.querySelectorAll('[data-nav]').forEach(el=>{
@@ -143,6 +149,7 @@ document.querySelectorAll('[data-nav]').forEach(el=>{
     if(n==='doctors'){ renderDoctorsPage(); showView('doctors'); }
     else if(n==='departments'){ renderDepartmentsPage(); showView('departments'); }
     else if(n==='dash'){ showView('dash'); }
+    else if(n==='cases'){ showView('cases'); }
   });
 });
 

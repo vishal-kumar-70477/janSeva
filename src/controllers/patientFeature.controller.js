@@ -5,6 +5,7 @@ const hospitalModel = require("../models/hospital.model");
 const emergencyModel = require("../models/emergency.model");
 const config = require("../config/config");
 const {Types} = require("mongoose");
+const medicalHistoryModel= require("../models/medicalHistory.model")
 
 const SPECIALIZATION_MAP = {
     "Chest pain": ["Cardiology"],
@@ -42,7 +43,7 @@ function specialistForDepartment(department) {
     };
     return names[department] || "Emergency Physician";
 }
-
+// vishal
 function getPatientIdFromRequest(req){
     const refreshToken = req.cookies.refreshToken;
 
@@ -440,141 +441,71 @@ async function getHospital(req,res){
 
 // upload medical history
 async function uploadMedicalHistory(req, res) {
-
-    const reportPdf = req.file;
-
-    const {
-        title,
-        hospitalName,
-        hospitalLocation,
-        department,
-        doctor,
-        year
-    } = req.body;
-
-    let patientObjectId;
-
     try {
+        const patientId = req.user?.id;
+        const reportPdf = req.file;
+        const {title, hospitalName, hospitalLocation, department, doctor, year} = req.body;
 
-        // 🔐 Get patient ID from refresh token
-        patientObjectId = getPatientIdFromRequest(req);
-
-        console.log("🔍 Medical History patient ID:", patientObjectId);
-
-        if (!patientObjectId) {
+        if (!patientId) {
             return res.status(401).json({
                 success: false,
-                message: "Patient authentication required"
+                message: "Please log in again."
             });
         }
 
-        // 📄 Check uploaded PDF
-        if (!reportPdf || !title) {
+        if (!reportPdf || !title || !hospitalName || !year) {
             return res.status(400).json({
                 success: false,
-                message: "Title and PDF are required"
+                message: "Please provide a title, hospital, year and PDF file."
             });
         }
 
-        // 👤 Find patient
-        const patient = await patientModel.findById(patientObjectId);
-
-        console.log(
-            "🔍 Patient found:",
-            patient ? patient._id.toString() : "NOT FOUND"
-        );
-
+        const patient = await patientModel.findById(patientId).select("patientId");
         if (!patient) {
             return res.status(404).json({
                 success: false,
-                message: "Patient not found"
+                message: "Patient not found."
             });
         }
 
-        // ☁️ Upload PDF
-        const result = await uploadFile(reportPdf);
-
-        // 📝 Create medical history object
-        const medicalHistory = {
-            reportPdfUrl: result.url,
+        const uploadedFile = await uploadFile(reportPdf);
+        const historyRecord = {
+            reportPdfUrl: uploadedFile.url,
             title,
             hospitalName,
             hospitalLocation,
             department,
             doctor,
-            year: year ? Number(year) : undefined,
+            year: Number(year),
             fileName: reportPdf.originalname,
             fileSize: reportPdf.size,
             uploadedAt: new Date()
         };
 
-        // 🏥 Existing medical history
-        let history = patient.medicalHistory;
-
-        // Old database value may be "[]"
-        if (typeof history === "string") {
-            try {
-                history = JSON.parse(history);
-            } catch (error) {
-                history = [];
-            }
-        }
-
-        // Make sure it is an array
-        if (!Array.isArray(history)) {
-            history = [];
-        }
-
-        // ➕ Add new record
-        await patientModel.findByIdAndUpdate(
-    patientObjectId,
-    {
-        $set: {
-            medicalHistory: history
-        }
-    },
-   {
-    returnDocument: "after",
-    runValidators: false
-}
-);
+        const historyDocument = await medicalHistoryModel.findOneAndUpdate(
+            {patientId: patient.patientId},
+            {$push: {medicalHistory: historyRecord}},
+            {new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true}
+        );
+        const savedRecord = historyDocument.medicalHistory[historyDocument.medicalHistory.length - 1];
 
         return res.status(201).json({
             success: true,
-            message: "Medical history added successfully",
-            medicalHistory:
-                patient.medicalHistory[
-                    patient.medicalHistory.length - 1
-                ]
+            message: "Medical history uploaded successfully.",
+            medicalHistory: savedRecord
         });
-
     } catch (error) {
-
-        console.error("❌ MEDICAL HISTORY UPLOAD ERROR:");
-        console.error(error);
-
+        console.error("UPLOAD MEDICAL HISTORY ERROR:", error);
         return res.status(500).json({
             success: false,
-            message:
-                error.message ||
-                "Could not upload the medical document"
+            message: "Could not upload medical history."
         });
     }
 }
 //getMedicalHistory(VK)
 async function getMedicalHistory(req, res) {
 
-    let patientObjectId;
-
-    try {
-        patientObjectId = getPatientIdFromRequest(req);
-    } catch (error) {
-        return res.status(401).json({
-            success: false,
-            message: "Invalid token"
-        });
-    }
-
+    const patientObjectId = req.user?.id;
     if (!patientObjectId) {
         return res.status(401).json({
             success: false,
@@ -586,8 +517,7 @@ async function getMedicalHistory(req, res) {
 
         const patient = await patientModel
             .findById(patientObjectId)
-            .select("medicalHistory")
-            .lean();
+            .select("patientId");
 
         if (!patient) {
             return res.status(404).json({
@@ -596,14 +526,18 @@ async function getMedicalHistory(req, res) {
             });
         }
 
+        const historyDocument = await medicalHistoryModel
+            .findOne({patientId: patient.patientId})
+            .lean();
+
         return res.json({
             success: true,
-            medicalHistory: patient.medicalHistory || []
+            medicalHistory: historyDocument?.medicalHistory || []
         });
 
     } catch (error) {
 
-        console.error(error);
+        console.error("GET MEDICAL HISTORY ERROR:", error);
 
         return res.status(500).json({
             success: false,
@@ -611,13 +545,250 @@ async function getMedicalHistory(req, res) {
         });
     }
 }
+// edit profile
+
+async function editProfile(req, res) {
+  try {
+    const patientId = getPatientIdFromRequest(req);
+
+    if (!patientId) {
+      return res.status(401).json({
+        success: false,
+        message: "Please log in again."
+      });
+    }
+
+    const body = req.body || {};
+    const allowedFields = [
+      "fullName",
+      "dateOfBirth",
+      "gender",
+      "mobNo",
+      "email",
+      "bloodGroup",
+      "allergies",
+      "medicalConditions",
+      "medications"
+    ];
+
+    const updateData = {};
+
+    if (body.dob !== undefined) {
+      updateData.dateOfBirth = body.dob;
+    }
+
+    for (const field of allowedFields) {
+      if (body[field] !== undefined) {
+        updateData[field] = body[field];
+      }
+    }
+
+    for (const field of [
+      "street", "city", "state", "pin"
+    ]) {
+      if (body.address?.[field] !== undefined) {
+        const modelField = field === "pin" ? "pincode" : field;
+        updateData[`address.${modelField}`] = body.address[field];
+      }
+    }
+
+    for (const field of [
+      "fullName", "relationship", "mobNo", "email"
+    ]) {
+      if (body.emergencyContact?.[field] !== undefined) {
+        updateData[`emergencyContact.${field}`] =
+          body.emergencyContact[field];
+      }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No profile fields provided."
+      });
+    }
+
+    const patient = await patientModel.findByIdAndUpdate(
+      patientId,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    );
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: "Patient not found."
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully."
+    });
+  } catch (error) {
+    console.error("UPDATE PROFILE ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not update profile."
+    });
+  }
+}
+
+async function uploadProfilePhoto(req, res) {
+  try {
+    const patientId = getPatientIdFromRequest(req);
+
+    if (!patientId) {
+      return res.status(401).json({
+        success: false,
+        message: "Please log in again."
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a photo."
+      });
+    }
+
+    // Allow only image files
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(req.file.mimetype)) {
+      return res.status(400).json({
+        success: false,
+        message: "Only JPG, PNG and WebP images are allowed."
+      });
+    }
+
+    const patient = await patientModel.findByIdAndUpdate(
+      patientId,
+      {
+        $set: {
+          "profilePhoto.data": req.file.buffer,
+          "profilePhoto.contentType": req.file.mimetype,
+          "profilePhoto.updatedAt": new Date()
+        }
+      },
+      { new: true, runValidators: true }
+    ).select("_id");
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: "Patient not found."
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo uploaded successfully.",
+      profilePhotoUrl: "/janseva/patient-feature/profilePhoto"
+    });
+
+  } catch (error) {
+    console.error("UPLOAD PHOTO ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not upload photo."
+    });
+  }
+}
+
+
+async function getProfilePhoto(req, res) {
+  try {
+    const patientId = getPatientIdFromRequest(req);
+
+    if (!patientId) {
+      return res.sendStatus(401);
+    }
+
+    const patient = await patientModel
+      .findById(patientId)
+      .select("profilePhoto")
+      .exec();
+
+    if (!patient?.profilePhoto?.data) {
+      return res.sendStatus(404);
+    }
+
+    const photoData = patient.profilePhoto.data;
+    const photoBuffer = Buffer.isBuffer(photoData)
+      ? photoData
+      : Buffer.from(photoData.buffer || photoData.value(true));
+
+    res.set("Content-Type", patient.profilePhoto.contentType || "application/octet-stream");
+    res.set("Cache-Control", "private, no-store");
+
+    return res.send(photoBuffer);
+
+  } catch (error) {
+    console.error("GET PHOTO ERROR:", error);
+    return res.sendStatus(500);
+  }
+}
+
+
+async function deleteProfilePhoto(req, res) {
+  try {
+    const patientId = getPatientIdFromRequest(req);
+
+    if (!patientId) {
+      return res.status(401).json({
+        success: false,
+        message: "Please log in again."
+      });
+    }
+
+    const patient = await patientModel.findByIdAndUpdate(
+      patientId,
+      { $unset: { profilePhoto: 1 } },
+      { new: true }
+    ).select("_id");
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: "Patient not found."
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo removed successfully."
+    });
+
+  } catch (error) {
+    console.error("DELETE PHOTO ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not remove photo."
+    });
+  }
+}
+
+
 module.exports = {
-    getHospital,
-    findEmergencyHospitals,
-    findEmergencyHospitalsAnyDistrict,
-    getActiveEmergency,
-    createEmergency,
-    uploadMedicalHistory,
-    uploadMedicalHistory,
-    getMedicalHistory
+  getHospital,
+  findEmergencyHospitals,
+  findEmergencyHospitalsAnyDistrict,
+  getActiveEmergency,
+  createEmergency,
+  uploadMedicalHistory,
+  getMedicalHistory,
+  editProfile,
+
+  // Profile photo
+  uploadProfilePhoto,
+  getProfilePhoto,
+  deleteProfilePhoto
 };
