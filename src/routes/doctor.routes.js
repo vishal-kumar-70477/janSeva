@@ -10,10 +10,7 @@ doctorAuthRouter.post("/register",doctorAuthController.doctorRegister);
 doctorAuthRouter.post("/login",doctorAuthController.doctorLogin);
 
 
-// Doctor Dashboard page (frontend demo, sirf render karta hai)
-doctorAuthRouter.get("/doctorDash", (req, res) => {
-  res.render("doctor/doctorDash");
-});
+doctorAuthRouter.get("/doctorDash",doctorAuthController.renderDoctorDashboard);
 
 
 module.exports = doctorAuthRouter;

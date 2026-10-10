@@ -1,12 +1,8 @@
 /* =========================================================
-   JANSEVA — DOCTOR DASHBOARD (FRONTEND ONLY)
-   All data below is FICTIONAL demo data held in memory.
-   Nothing is sent to or read from a server.
+   JANSEVA — DOCTOR DASHBOARD
+   The doctor profile is loaded from the backend. Patient, case,
+   appointment and record data below are fictional demo data.
 
-   Backend integration notes: every `DATA.*` array maps to a
-   future API resource (cases, patients, appointments, records,
-   prescriptions, notifications, doctor profile). Replace the
-   seed arrays with fetch() calls inside the `Store` section.
    ========================================================= */
 (function () {
   'use strict';
@@ -41,6 +37,7 @@
   }, (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (_) { return {}; } })());
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (_) {} };
   const fmtTime = t => {
+    if (!t) return 'Not set';
     const [h, m] = t.split(':').map(Number);
     if (settings.time24) return `${pad(h)}:${pad(m)}`;
     return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
@@ -61,13 +58,7 @@
   const HOSPITALS = ['City Care Hospital', 'Lifeline Multispeciality Hospital', 'Sunrise General Hospital'];
   const DEPARTMENTS = ['Cardiology', 'Emergency Medicine', 'Pulmonology', 'Neurology'];
 
-  const DOCTOR = {
-    name: 'Dr. Rahul Sharma', specialization: 'Cardiologist', department: 'Heart & Cardiac Care',
-    hospital: 'City Care Hospital', regNo: 'DEMO-REG-48213', qualifications: 'MBBS, MD (Medicine), DM (Cardiology)',
-    experience: 14, phone: '+91 90000 04821', email: 'rahul.sharma@demo-citycare.example',
-    workStart: '09:00', workEnd: '17:00', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    emergency: true, status: 'Available'
-  };
+  const DOCTOR = JSON.parse(document.body.dataset.doctorProfile);
 
   const PATIENTS = [
     { id: 'PT-10021', name: 'Anita Verma', age: 47, gender: 'Female', blood: 'B+', phone: '+91 90000 10021', condition: 'Coronary artery disease', status: 'Active', lastVisit: addDays(-3),
@@ -278,6 +269,7 @@
     duty.className = 'dd-duty ' + dutyKey(DOCTOR.status);
     duty.textContent = DOCTOR.status;
     $('#ddNameTop').textContent = DOCTOR.name;
+    $('#ddProfileBtn .dd-profile-text small').textContent = DOCTOR.specialization;
     $('#ddAvatarTop').textContent = initials(DOCTOR.name);
     const bc = $('#ddBellCount');
     bc.hidden = !c.unread; bc.textContent = c.unread;

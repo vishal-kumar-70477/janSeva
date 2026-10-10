@@ -1,4 +1,4 @@
-<%# JanSeva — Doctor Dashboard (FRONTEND ONLY, demo data). No server variables are required. %>
+<%# JanSeva — Doctor Dashboard. Doctor profile and authentication are backend-connected; case data is demo data. %>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <!-- Shared JanSeva tokens + form styles (.field, .section-title, .status-pill ...) -->
 <link rel="stylesheet" href="/css/dashboard/dashboard.css">
-<link rel="stylesheet" href="/css/dashboard/doctorDash.css">
+<link rel="stylesheet" href="/css/doctor/doctorDash.css">
 </head>
-<body class="dd-body antialiased">
+<body class="dd-body antialiased" data-doctor-profile="<%= JSON.stringify(doctorProfile) %>">
 
 <div class="dd-app" id="ddApp">
 
@@ -25,7 +25,7 @@
     <nav id="ddNav" class="dd-nav" aria-label="Main"></nav>
     <div class="dd-sidebar-foot">
       <p><b>Demo mode</b></p>
-      <p>All data is fictional and changes are kept in this browser tab only. Nothing is sent to a server.</p>
+      <p>Doctor profile is connected to JanSeva. Patient, case and appointment records are fictional demo data.</p>
     </div>
   </aside>
   <div class="dd-overlay" data-act="closeNav"></div>
@@ -75,6 +75,6 @@
 <div id="ddLoggedOut" class="dd-loggedout" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js" onerror="window.__nolucide=1"></script>
-<script src="/js/dashboard/doctorDash.js" defer></script>
+<script src="/js/doctor/doctorDash.js" defer></script>
 </body>
 </html>

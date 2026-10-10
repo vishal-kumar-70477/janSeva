@@ -1,6 +1,5 @@
 /* ============================================================
   JanSeva — page interactions + authentication
-   Demo-only. No data is submitted or stored anywhere real.
    ============================================================ */
 
 /* ---------- icons (fail-safe) ---------- */
@@ -46,7 +45,7 @@ const RoleConfig = {
     icon: 'stethoscope', bg:'bg-sgreen',
     loginTitle: 'Login as Doctor',
     loginFields: [
-      {name:'idOrEmail', label:'Professional ID / Email', type:'text', placeholder:'MCI-XXXXXX or you@hospital.in', validate:'requiredOnly'},
+      {name:'idOrEmail', label:'Registration Number / Email / Mobile', type:'text', placeholder:'MCI-XXXXXX, you@hospital.in or mobile number', validate:'requiredOnly'},
       {name:'password', label:'Password', type:'password', placeholder:'••••••••', validate:'requiredOnly'},
     ],
     canRegister: true
@@ -244,21 +243,22 @@ function renderLogin(role){
     <button class="btn mt-5 w-full rounded-full bg-teal1 text-white py-3.5 font-semibold">Login →</button>
     ${cfg.canRegister ? `<p class="mt-4 text-center text-sm text-ink2">Don't have an account?
       <a href="#" class="text-teal1 font-bold" onclick="event.preventDefault();showAuthMode('register')">Create Account</a></p>` : ''}
-    <p class="demo-note">Demo interface — no credentials are submitted or stored.</p>
+    <p class="demo-note">${role === 'admin' ? 'Administrator sign-in is restricted to provisioned accounts.' : 'Your credentials are sent securely to JanSeva for authentication.'}</p>
    </form>`;
 }
-function submitLogin(e){
+async function submitLogin(e){
   e.preventDefault();
   if(!validateForm(e.target)) return false;
 
   const credentials = Object.fromEntries(new FormData(e.target).entries());
   const role = currentRole || 'patient';
   let endpoint = '/janseva/patient-auth/login';
-  let payload = {
-    password: credentials.password
-  };
+  let payload = {password: credentials.password};
 
-  if(role === 'hospital'){
+  if(role === 'doctor'){
+    endpoint = '/janseva/doctor/auth/login';
+    payload.identifiers = credentials.idOrEmail;
+  } else if(role === 'hospital'){
     endpoint = '/janseva/hospital/auth/login-hospital';
     payload.hospitalId = credentials.idOrEmail || credentials.hospitalId || credentials.email;
   } else {
@@ -266,12 +266,13 @@ function submitLogin(e){
     payload.mobNo = credentials.mobile;
   }
 
-  fetch(endpoint, {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    credentials:'same-origin',
-    body:JSON.stringify(payload)
-  }).then(async response=>{
+  try{
+    const response = await fetch(endpoint, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify(payload)
+    });
     const data = await response.json();
     if(!response.ok) throw new Error(data.message || 'Login failed.');
 
@@ -282,9 +283,15 @@ function submitLogin(e){
       window.location.href = '/janseva/hospital/auth/dashboard';
       return;
     }
+    if(role === 'doctor'){
+      window.location.href = '/janseva/doctor/auth/doctorDash';
+      return;
+    }
 
     window.location.href = '/janseva/patient-auth/login';
-  }).catch(error=>notify(e, error.message));
+  }catch(error){
+    notify(e, error.message || 'Could not reach the server. Please try again.');
+  }
   return false;
 }
 
@@ -483,38 +490,65 @@ function renderDoctorRegister(){
        {name:'mobile',label:'Mobile Number',type:'tel',placeholder:'10-digit mobile number',validate:'mobile'},
        {name:'email',label:'Email',type:'email',placeholder:'you@hospital.in',validate:'email'},
        {name:'dob',label:'Date of Birth',type:'date',validate:'dob'},
-       {name:'gender',label:'Gender',type:'select',options:['Male','Female','Other','Prefer not to say'],validate:'required'},
+       {name:'gender',label:'Gender',type:'select',options:['Male','Female','Other'],validate:'required'},
      ])}
      <div class="section-title">Professional Information</div>
      ${grid([
        {name:'regNumber',label:'Medical Registration Number',type:'text',placeholder:'e.g. MCI-XXXXXX',validate:'required'},
-       {name:'council',label:'Medical Council / Registration Authority',type:'text',placeholder:'e.g. National Medical Commission',validate:'required'},
+       {name:'qualification',label:'Qualifications',type:'text',placeholder:'e.g. MBBS, MD (Medicine)',validate:'required'},
        {name:'specialization',label:'Specialization',type:'select',options:specs,validate:'required'},
        {name:'experience',label:'Years of Experience',type:'number',placeholder:'e.g. 6',validate:'required'},
-       {name:'hospital',label:'Hospital / Organization',type:'text',placeholder:'Current workplace',validate:'required'},
-       {name:'profAddress',label:'Professional Address',type:'text',placeholder:'Clinic / hospital address',validate:'required'},
+       {name:'department',label:'Department',type:'text',placeholder:'e.g. Cardiology',validate:'required'},
+       {name:'hospitalId',label:'Registered Hospital ID',type:'text',placeholder:'e.g. HOS20260001',validate:'required'},
      ])}
      <div class="section-title">Account</div>
      ${grid([
        {name:'password',label:'Password',type:'password',placeholder:'At least 8 characters',validate:'password'},
        {name:'confirmPassword',label:'Confirm Password',type:'password',placeholder:'Re-enter password',validate:'confirm',matches:'password'},
      ])}
-     <div class="section-title">Documents</div>
-     <div class="form-grid two">
-       ${field({name:'regCert',label:'Medical Registration Certificate',type:'file'})}
-       ${field({name:'profId',label:'Professional ID',type:'file'})}
-     </div>
-     <div class="mt-4">${field({name:'photo',label:'Profile Photo',type:'file',optional:true})}</div>
      <div class="privacy-note">Your professional details are verified by the JanSeva team before your account is activated. Newly submitted accounts are marked <b>Verification Pending</b>.</div>
      <button class="btn mt-6 w-full rounded-full bg-teal1 text-white py-3.5 font-semibold">Submit for Verification →</button>
    </form>
-   <p class="demo-note">Demo interface — no real medical information is stored.</p>`;
+   <p class="demo-note">Your professional details are sent to JanSeva for account registration.</p>`;
 }
-function doctorSubmit(e){
+async function doctorSubmit(e){
   e.preventDefault();
   if(!validateForm(e.target)) return false;
-  const name = new FormData(e.target).get('fullName');
-  showSuccess('doctor', name);
+
+  const form = new FormData(e.target);
+  const qualifications = String(form.get('qualification') || '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+  const payload = {
+    fullName: form.get('fullName'),
+    phone: form.get('mobile'),
+    email: form.get('email'),
+    dateOfBirth: form.get('dob'),
+    gender: form.get('gender'),
+    registrationNumber: form.get('regNumber'),
+    qualification: qualifications,
+    specialization: form.get('specialization'),
+    department: form.get('department'),
+    experienceYears: Number(form.get('experience')),
+    hospitalId: form.get('hospitalId'),
+    password: form.get('password')
+  };
+
+  try{
+    const response = await fetch('/janseva/doctor/auth/register', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.message || 'Doctor registration failed.');
+
+    showSuccess('doctor', payload.fullName);
+  }catch(error){
+    notify(e, error.message || 'Could not reach the server. Please try again.');
+  }
   return false;
 }
 
