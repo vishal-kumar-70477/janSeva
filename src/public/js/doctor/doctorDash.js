@@ -25,6 +25,9 @@
   const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const ago = m => m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} hr ago` : `${Math.floor(m / 1440)} day${m >= 2880 ? 's' : ''} ago`;
   const initials = n => n.replace(/^Dr\.?\s*/i, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const avatarContents = doctor => doctor.profileImage
+    ? `<img src="${e(doctor.profileImage)}" alt="${e(doctor.name)} photo">`
+    : initials(doctor.name);
 
   /* =========================================================
      SETTINGS (display prefs persisted locally — demo only)
@@ -214,6 +217,20 @@
     setTimeout(() => t.remove(), 3600);
   }
 
+  async function logoutDoctor() {
+    try {
+      const response = await fetch('/janseva/doctor/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin'
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Could not log out.');
+      window.location.replace('/');
+    } catch (error) {
+      toast(error.message || 'Could not log out. Please try again.', 'error');
+    }
+  }
+
   /* =========================================================
      MODAL STACK
      ========================================================= */
@@ -270,7 +287,7 @@
     duty.textContent = DOCTOR.status;
     $('#ddNameTop').textContent = DOCTOR.name;
     $('#ddProfileBtn .dd-profile-text small').textContent = DOCTOR.specialization;
-    $('#ddAvatarTop').textContent = initials(DOCTOR.name);
+    $('#ddAvatarTop').innerHTML = avatarContents(DOCTOR);
     const bc = $('#ddBellCount');
     bc.hidden = !c.unread; bc.textContent = c.unread;
     icons();
@@ -784,9 +801,39 @@
   function pageProfile() {
     const d = DOCTOR;
     return `${pageHead('My Profile', 'Demo professional profile.', `<button class="dd-btn" data-act="editProfile">${ic('pencil')}Edit Profile</button>`)}
-      <div class="dd-stack"><div class="dd-card"><div class="dd-profile-hero"><span class="dd-avatar lg">${initials(d.name)}</span><div><h2 style="font-size:1.4rem;font-weight:800">${e(d.name)}</h2><p class="dd-meta">${e(d.specialization)} · ${e(d.department)}</p><div class="dd-row" style="margin-top:.6rem"><span class="dd-duty ${dutyKey(d.status)}">${e(d.status)}</span><button class="dd-btn ghost sm" disabled title="Photo upload needs a backend">${ic('camera')}Upload photo (backend required)</button></div></div></div></div>
+      <div class="dd-stack"><div class="dd-card"><div class="dd-profile-hero"><span class="dd-avatar lg">${avatarContents(d)}</span><div><h2 style="font-size:1.4rem;font-weight:800">${e(d.name)}</h2><p class="dd-meta">${e(d.specialization)} · ${e(d.department)}</p><div class="dd-row" style="margin-top:.6rem"><span class="dd-duty ${dutyKey(d.status)}">${e(d.status)}</span><button class="dd-btn ghost sm" data-act="chooseDoctorPhoto">${ic('camera')}Upload photo</button><input id="doctorPhotoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div></div></div>
       <div class="dd-grid c2"><div class="dd-card"><div class="dd-card-head"><h3>Professional details</h3></div><dl class="dd-dl">${row('Medical registration no.', e(d.regNo) + ' <small>(demo)</small>')}${row('Qualifications', e(d.qualifications))}${row('Specialization', e(d.specialization))}${row('Department', e(d.department))}${row('Hospital', e(d.hospital))}${row('Experience', `${d.experience} years`)}</dl></div>
       <div class="dd-card"><div class="dd-card-head"><h3>Contact & availability</h3></div><dl class="dd-dl">${row('Phone', e(d.phone))}${row('Email', e(d.email))}${row('Working hours', `${fmtTime(d.workStart)} – ${fmtTime(d.workEnd)}`)}${row('Working days', e(d.days.join(', ')))}${row('Emergency availability', d.emergency ? 'Available' : 'Unavailable')}</dl></div></div></div>`;
+  }
+  async function uploadDoctorPhoto(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast('Choose an image under 2MB.', 'error');
+      input.value = '';
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('profilePhoto', file);
+    try {
+      const response = await fetch('/janseva/doctor/auth/profilePhoto', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: formData
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Could not upload photo.');
+
+      DOCTOR.profileImage = data.profileImageUrl;
+      repaint();
+      toast(data.message || 'Profile photo uploaded successfully.');
+    } catch (error) {
+      toast(error.message || 'Could not upload photo.', 'error');
+    } finally {
+      input.value = '';
+    }
   }
   function profileModal() {
     return { render: () => {
@@ -822,7 +869,7 @@
           <div class="dd-set-row"><div><b>Text size</b><small>Adjust base font size</small></div><select class="dd-select" style="width:auto" data-set="textSize" aria-label="Text size"><option value="sm" ${settings.textSize === 'sm' ? 'selected' : ''}>Small</option><option value="md" ${settings.textSize === 'md' ? 'selected' : ''}>Medium</option><option value="lg" ${settings.textSize === 'lg' ? 'selected' : ''}>Large</option></select></div></div>
         <div class="dd-card"><div class="dd-card-head"><h3>Demo tools</h3></div><p class="dd-meta" style="margin-bottom:.7rem">Preview how the interface behaves when something goes wrong.</p>
           <div class="dd-row"><button class="dd-btn ghost sm" data-act="simError">Show error state on next page</button><button class="dd-btn ghost sm" data-act="resetSettings">Reset preferences</button></div></div>
-        <div class="dd-card"><div class="dd-card-head"><h3>Logout</h3></div><p class="dd-meta" style="margin-bottom:.7rem">Ends this demo session (no real authentication).</p><button class="dd-btn danger-ghost" data-act="logout">${ic('log-out')}Logout</button></div>
+        <div class="dd-card"><div class="dd-card-head"><h3>Logout</h3></div><p class="dd-meta" style="margin-bottom:.7rem">Sign out of your doctor account.</p><button class="dd-btn danger-ghost" data-act="logout">${ic('log-out')}Logout</button></div>
       </div>`;
   }
 
@@ -858,6 +905,7 @@
 
   const ACT = {
     nav: d => navigate(d.page),
+    chooseDoctorPhoto: () => $('#doctorPhotoInput').click(),
     retry: d => navigate(d.page),
     openNav: () => $('#ddApp').classList.add('nav-open'),
     closeNav: () => $('#ddApp').classList.remove('nav-open'),
@@ -868,9 +916,7 @@
       closeDropdowns(); $('#ddSearchResults').hidden = true;
       if (willOpen) { if (d.dd === 'ddNotifDD') paintNotifDD(); else paintProfileDD(); el.hidden = false; icons(); }
     },
-    logout: () => { closeDropdowns(); confirmModal({ title: 'Log out?', message: 'You will leave the demo doctor session. No data is stored.', confirmLabel: 'Logout', danger: true, onConfirm: () => {
-      const lo = $('#ddLoggedOut'); lo.innerHTML = `<div class="box"><img src="/assets/01-janseva-logo.png" alt="JanSeva"><h2 style="font-weight:800">You've been logged out</h2><p class="dd-meta" style="margin:.5rem 0 1rem">This was a demo session — no authentication is involved.</p><button class="dd-btn" data-act="signBack">Sign back in (demo)</button></div>`; lo.hidden = false; } }); },
-    signBack: () => { $('#ddLoggedOut').hidden = true; navigate('dashboard'); },
+    logout: () => { closeDropdowns(); confirmModal({ title: 'Log out?', message: 'You will be signed out of your doctor account.', confirmLabel: 'Logout', danger: true, onConfirm: logoutDoctor }); },
     setFilter: d => { ui[d.grp][d.key] = d.val; renderPage(); },
     aptView: d => { ui.apt.view = d.view; renderPage(); },
     clearEmg: () => { ui.emg = { q: '', sev: '', status: '', hospital: '', dept: '' }; renderPage(); },
@@ -1011,7 +1057,13 @@
     }
   }
   document.addEventListener('input', ev => { if (ev.target.dataset.filter && ev.target.tagName === 'INPUT') handleField(ev); });
-  document.addEventListener('change', handleField);
+  document.addEventListener('change', ev => {
+    if (ev.target.id === 'doctorPhotoInput') {
+      void uploadDoctorPhoto(ev.target);
+      return;
+    }
+    handleField(ev);
+  });
   $('#ddSearch').addEventListener('input', ev => runSearch(ev.target.value));
   $('#ddSearch').addEventListener('focus', ev => { if (ev.target.value.trim().length >= 2) runSearch(ev.target.value); });
   document.addEventListener('keydown', ev => {

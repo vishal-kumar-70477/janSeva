@@ -1,6 +1,5 @@
 const emtModel = require("../models/emt.model")
 const jwt = require("jsonwebtoken");
-const argon2 = require("argon2");
 const config = require("../config/config");
 const counterModel = require("../models/counter.model");
 const registaryModel = require("../models/centralRegistry.model");

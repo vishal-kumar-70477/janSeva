@@ -44,8 +44,26 @@ document.getElementById('notifBody').innerHTML=notifs.map(n=>`<li class="flex ga
 icons();
 
 document.addEventListener('click',e=>{if(!e.target.closest('#pmenu')&&!e.target.closest('button'))document.getElementById('pmenu')?.classList.add('hidden')});
+document.addEventListener('click',async e=>{
+ const logoutButton=e.target.closest('[data-logout]');
+ if(!logoutButton) return;
+ logoutButton.disabled=true;
+ try{
+   const response=await fetch('/janseva/hospital/auth/logout',{
+     method:'POST',
+     credentials:'same-origin'
+   });
+   const data=await response.json();
+   if(!response.ok) throw new Error(data.message||'Could not log out.');
+   sessionStorage.removeItem('janseva_hospital_token');
+   window.location.replace('/');
+ }catch(error){
+   logoutButton.disabled=false;
+   window.alert(error.message||'Could not log out. Please try again.');
+ }
+});
 
-/* ---------------- Backend-ready service layer (mocked until wired) ---------------- */
+/* ---------------- Backend service layer ---------------- */
 const AUTH_TOKEN_KEY='janseva_hospital_token'; // set via sessionStorage after /hospital/login — never localStorage for credentials
 const HospitalAPI={
  base:'/hospital',
@@ -59,14 +77,33 @@ const HospitalAPI={
  getEmergencyCases(){ return this._get('/emergency-cases'); }, // GET /hospital/emergency-cases
  getCase(id){ return this._get('/emergency-cases/'+id); }, // GET /hospital/emergency-cases/:caseId
  getBeds(){ return this._get('/beds'); },                  // GET /hospital/beds
- getDoctors(){ return this._get('/doctors'); },            // GET /hospital/doctors
+ async _doctorRequest(path, options){
+   const res=await fetch('/janseva/doctor/feature'+path,{credentials:'same-origin',...options});
+   const body=await res.json().catch(()=>({}));
+   if(!res.ok) throw new Error(body.message||'Doctor request failed.');
+   return body;
+ },
+ getDoctors(){ return this._doctorRequest('/getDoctors'); },
  getDepartments(){ return this._get('/departments'); },    // GET /hospital/departments
  getAmbulances(){ return this._get('/ambulances'); },       // GET /hospital/ambulances
  getNotifications(){ return this._get('/notifications'); },// GET /hospital/notifications
- /* Doctor management — not yet backed by a real endpoint; kept here so the UI can be
-    swapped from DEMO_DOCTORS to live data with no change to the render functions below. */
- addDoctor(payload){ return Promise.resolve({...payload, id:'MED-'+Math.floor(10000+Math.random()*89999)}); }, // POST /hospital/doctors (TODO)
- updateDoctor(id,payload){ return Promise.resolve({...payload,id}); }, // PATCH /hospital/doctors/:id (TODO)
+ addDoctor(payload){
+   return this._doctorRequest('/createDoctor',{
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(payload),
+   });
+ },
+ updateDoctor(id,payload,photoFile,photoRemoved){
+   const body=new FormData();
+   body.append('doctorData',JSON.stringify(payload));
+   body.append('photoRemoved',String(photoRemoved));
+   if(photoFile) body.append('profilePhoto',photoFile);
+   return this._doctorRequest('/doctors/'+encodeURIComponent(id),{
+     method:'PATCH',
+     body,
+   });
+ },
 };
 /* When these endpoints are live, fetch and populate #wHospName / #hdrHospName / #hdrHospId / #sbHospName
    from HospitalAPI.getProfile() instead of the hardcoded demo strings above. */
@@ -74,9 +111,6 @@ const HospitalAPI={
 
 /* ============================================================
    DOCTORS & SPECIALISTS  +  DEPARTMENTS
-   Demo data below. Swap DEMO_DOCTORS for HospitalAPI.getDoctors()
-   (and DEPARTMENTS for HospitalAPI.getDepartments()) once those
-   endpoints exist — render functions do not need to change.
    ============================================================ */
 
 const DEPARTMENTS=[
@@ -87,39 +121,84 @@ const DEPARTMENTS=[
  {key:'dermatology',     name:'Dermatology',      icon:'sparkles'},
  {key:'general-medicine',name:'General Medicine', icon:'stethoscope'},
 ];
-const DEFAULT_DAYS=[true,true,true,true,true,true,false]; // Mon..Sun
-const SAT_HALF_DAYS=[true,true,true,true,true,true,false];
-
-let DOC_SEQ=18;
-const DEMO_DOCTORS=[
- {id:'MED-12345',name:'Dr. Rahul Sharma',g:'M',dept:'cardiology',spec:'Senior Cardiologist',qualification:'MBBS, MD Cardiology',exp:8,status:'Available',hours:{start:'09:00 AM',end:'02:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-12346',name:'Dr. Ankit Verma',g:'M',dept:'cardiology',spec:'Cardiologist',qualification:'MBBS, MD Cardiology',exp:6,status:'Available',hours:{start:'10:00 AM',end:'04:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-12347',name:'Dr. Neha Singh',g:'F',dept:'cardiology',spec:'Senior Cardiologist',qualification:'MBBS, DM Cardiology',exp:11,status:'On Leave',hours:{start:'09:00 AM',end:'01:00 PM'},days:SAT_HALF_DAYS,emergency:false,active:true},
- {id:'MED-12348',name:'Dr. Suresh Rao',g:'M',dept:'cardiology',spec:'Cardiac Specialist',qualification:'MBBS, MD Cardiology',exp:5,status:'On Duty',hours:{start:'08:00 AM',end:'03:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
-
- {id:'MED-13101',name:'Dr. Priya Mehta',g:'F',dept:'neurology',spec:'Neurologist',qualification:'MBBS, DM Neurology',exp:9,status:'Available',hours:{start:'09:00 AM',end:'02:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-13102',name:'Dr. Vikram Nair',g:'M',dept:'neurology',spec:'Senior Neurologist',qualification:'MBBS, MD Neurology',exp:14,status:'On Duty',hours:{start:'11:00 AM',end:'05:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
-
- {id:'MED-14201',name:'Dr. Arjun Kapoor',g:'M',dept:'orthopedics',spec:'Orthopedic Surgeon',qualification:'MBBS, MS Orthopedics',exp:10,status:'Available',hours:{start:'09:00 AM',end:'03:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-14202',name:'Dr. Kavita Joshi',g:'F',dept:'orthopedics',spec:'Orthopedic Specialist',qualification:'MBBS, D.Ortho',exp:7,status:'Available',hours:{start:'10:00 AM',end:'04:00 PM'},days:DEFAULT_DAYS,emergency:false,active:true},
- {id:'MED-14203',name:'Dr. Manish Gupta',g:'M',dept:'orthopedics',spec:'Orthopedic Surgeon',qualification:'MBBS, MS Orthopedics',exp:4,status:'On Leave',hours:{start:'09:00 AM',end:'01:00 PM'},days:SAT_HALF_DAYS,emergency:false,active:true},
-
- {id:'MED-15301',name:'Dr. Anjali Desai',g:'F',dept:'pediatrics',spec:'Pediatrician',qualification:'MBBS, MD Pediatrics',exp:12,status:'Available',hours:{start:'09:00 AM',end:'02:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-15302',name:'Dr. Rohan Iyer',g:'M',dept:'pediatrics',spec:'Pediatric Specialist',qualification:'MBBS, DCH',exp:6,status:'On Duty',hours:{start:'11:00 AM',end:'05:00 PM'},days:DEFAULT_DAYS,emergency:false,active:true},
-
- {id:'MED-16401',name:'Dr. Sneha Kulkarni',g:'F',dept:'dermatology',spec:'Dermatologist',qualification:'MBBS, MD Dermatology',exp:5,status:'Available',hours:{start:'10:00 AM',end:'03:00 PM'},days:DEFAULT_DAYS,emergency:false,active:true},
-
- {id:'MED-17501',name:'Dr. Amit Chawla',g:'M',dept:'general-medicine',spec:'General Physician',qualification:'MBBS, MD Medicine',exp:9,status:'Available',hours:{start:'08:00 AM',end:'02:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-17502',name:'Dr. Pooja Bhatt',g:'F',dept:'general-medicine',spec:'General Physician',qualification:'MBBS',exp:3,status:'Available',hours:{start:'09:00 AM',end:'03:00 PM'},days:DEFAULT_DAYS,emergency:false,active:true},
- {id:'MED-17503',name:'Dr. Sanjay Yadav',g:'M',dept:'general-medicine',spec:'Senior Physician',qualification:'MBBS, MD Medicine',exp:15,status:'On Duty',hours:{start:'08:00 AM',end:'04:00 PM'},days:DEFAULT_DAYS,emergency:true,active:true},
- {id:'MED-17504',name:'Dr. Ritu Agarwal',g:'F',dept:'general-medicine',spec:'General Physician',qualification:'MBBS',exp:4,status:'Available',hours:{start:'10:00 AM',end:'04:00 PM'},days:DEFAULT_DAYS,emergency:false,active:true},
- {id:'MED-17505',name:'Dr. Deepak Malhotra',g:'M',dept:'general-medicine',spec:'Emergency Physician',qualification:'MBBS, MD Medicine',exp:8,status:'On Leave',hours:{start:'07:00 AM',end:'01:00 PM'},days:SAT_HALF_DAYS,emergency:true,active:true},
-];
+let DEMO_DOCTORS=[];
+let doctorNotice='';
 
 function deptName(key){ const d=DEPARTMENTS.find(x=>x.key===key); return d?d.name:key; }
 function deptIcon(key){ const d=DEPARTMENTS.find(x=>x.key===key); return d?d.icon:'building'; }
 function doctorsInDept(key){ return DEMO_DOCTORS.filter(d=>d.dept===key); }
 function isSpecialist(d){ return !/general physician/i.test(d.spec); }
+const DOCTOR_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function escapeHTML(value){
+  return String(value??'').replace(/[&<>"']/g,character=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
+  })[character]);
+}
+function inlineJSString(value){
+  return escapeHTML(JSON.stringify(String(value)).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'));
+}
+
+function mapDoctorRecord(doctor){
+  const departmentValue=String(doctor.department||'');
+  const department=DEPARTMENTS.find(item=>
+    item.key===departmentValue.toLowerCase() ||
+    item.name.toLowerCase()===departmentValue.toLowerCase()
+  );
+  const availability=Array.isArray(doctor.availability)?doctor.availability:[];
+  const firstAvailability=availability[0]||{};
+  return {
+    id:doctor.registrationNumber||doctor.doctorId||doctor._id,
+    name:doctor.fullName,
+    email:doctor.email||'',
+    phone:doctor.phone||'',
+    g:doctor.gender==='Female'?'F':'M',
+    dept:department?department.key:departmentValue.toLowerCase().replace(/\s+/g,'-'),
+    spec:doctor.specialization,
+    qualification:Array.isArray(doctor.qualification)?doctor.qualification.join(', '):doctor.qualification,
+    exp:doctor.experienceYears||0,
+    status:doctor.status==='Inactive'||doctor.status==='On Leave'?'On Leave':'Available',
+    hours:{start:firstAvailability.startTime||'—',end:firstAvailability.endTime||'—'},
+    days:DOCTOR_DAYS.map(day=>availability.some(item=>item.day===day)),
+    emergency:doctor.emergencyAvailable===true,
+    active:doctor.status!=='Inactive',
+    photo:doctor.profileImage||null,
+  };
+}
+
+function updateDoctorStats(){
+  const onDuty=DEMO_DOCTORS.filter(d=>d.status==='On Duty').length;
+  const specialists=DEMO_DOCTORS.filter(isSpecialist).length;
+  const availableNow=DEMO_DOCTORS.filter(d=>d.status!=='On Leave').length;
+  const values={
+    doctorCount:DEMO_DOCTORS.length,
+    doctorOnDutyCount:onDuty,
+    doctorSpecialistCount:specialists,
+    doctorAvailableCount:availableNow,
+  };
+  Object.entries(values).forEach(([id,value])=>{
+    const element=document.getElementById(id);
+    if(element) element.textContent=String(value);
+  });
+}
+
+async function loadDoctors(){
+  const message=document.getElementById('doctorLoadMessage');
+  const grid=document.getElementById('doctorsGrid');
+  if(grid) grid.innerHTML='<div class="col-span-full text-center text-sm text-ink2 py-10">Loading doctors...</div>';
+  try{
+    const result=await HospitalAPI.getDoctors();
+    if(!Array.isArray(result.doctors)) throw new Error('Invalid doctors response from server.');
+    DEMO_DOCTORS=result.doctors.map(mapDoctorRecord);
+    if(message) message.textContent='';
+    updateDoctorStats();
+    renderDoctorsList();
+  }catch(error){
+    DEMO_DOCTORS=[];
+    updateDoctorStats();
+    if(grid) grid.innerHTML='<div class="col-span-full text-center text-sm text-ink2 py-10">Doctor records could not be loaded.</div>';
+    if(message) message.textContent='Unable to load doctors: '+error.message;
+  }
+}
 
 const STATUS_BADGE={
  'Available':'bg-ok/15 text-ok',
@@ -167,12 +246,14 @@ function renderDoctorsPage(){
    <div><h1 class="text-2xl font-extrabold">Doctors &amp; Specialists</h1><p class="text-sm text-ink2 mt-1">Manage doctors, specialists, availability and hospital medical staff.</p></div>
    <button onclick="renderAddDoctorForm()" class="btn shrink-0 rounded-full bg-t1 text-white px-5 py-2.5 text-sm font-semibold flex items-center gap-2"><i data-lucide="plus" style="width:16px"></i>Add Doctor</button>
   </div>
+  <p id="doctorLoadMessage" class="text-sm text-emerg" role="status"></p>
+  <p id="doctorNotice" class="text-sm text-ok font-semibold" role="status"></p>
 
   <div class="reveal grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-   <div class="card rounded-2xl bg-t1/8 border border-t1/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Total Doctors</p><p class="text-3xl font-extrabold mt-1">18</p></div><div class="w-11 h-11 rounded-xl bg-t1/15 text-t1 grid place-items-center"><i data-lucide="stethoscope"></i></div></div>
-   <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Doctors On Duty</p><p class="text-3xl font-extrabold mt-1">12</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="user-round-check"></i></div></div>
-   <div class="card rounded-2xl bg-t3/10 border border-t3/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Specialists</p><p class="text-3xl font-extrabold mt-1">8</p></div><div class="w-11 h-11 rounded-xl bg-t3/15 text-t3 grid place-items-center"><i data-lucide="award"></i></div></div>
-   <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Available Now</p><p class="text-3xl font-extrabold mt-1">15</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="circle-check"></i></div></div>
+   <div class="card rounded-2xl bg-t1/8 border border-t1/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Total Doctors</p><p id="doctorCount" class="text-3xl font-extrabold mt-1">${DEMO_DOCTORS.length}</p></div><div class="w-11 h-11 rounded-xl bg-t1/15 text-t1 grid place-items-center"><i data-lucide="stethoscope"></i></div></div>
+   <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Doctors On Duty</p><p id="doctorOnDutyCount" class="text-3xl font-extrabold mt-1">${onDuty}</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="user-round-check"></i></div></div>
+   <div class="card rounded-2xl bg-t3/10 border border-t3/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Specialists</p><p id="doctorSpecialistCount" class="text-3xl font-extrabold mt-1">${specialists}</p></div><div class="w-11 h-11 rounded-xl bg-t3/15 text-t3 grid place-items-center"><i data-lucide="award"></i></div></div>
+   <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Available Now</p><p id="doctorAvailableCount" class="text-3xl font-extrabold mt-1">${availableNow}</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="circle-check"></i></div></div>
   </div>
 
   <div class="reveal card rounded-3xl bg-card border border-line p-5">
@@ -211,6 +292,10 @@ function renderDoctorsPage(){
   fD.addEventListener('change',()=>{ docFilters.dept=fD.value; renderDoctorsList(); });
   const fA=document.getElementById('fAvail'); fA.value=docFilters.avail;
   fA.addEventListener('change',()=>{ docFilters.avail=fA.value; renderDoctorsList(); });
+  const notice=document.getElementById('doctorNotice');
+  if(notice) notice.textContent=doctorNotice;
+  doctorNotice='';
+  loadDoctors();
   icons();
 }
 
@@ -229,7 +314,7 @@ function filteredDoctors(){
 
 function docAvatar(d, size){
   size=size||52;
-  if(d && d.photo) return `<img src="${d.photo}" width="${size}" height="${size}" class="rounded-full shrink-0 object-cover" style="width:${size}px;height:${size}px" alt="${d.name||'Doctor'} photo">`;
+  if(d && d.photo) return `<img src="${escapeHTML(d.photo)}" width="${size}" height="${size}" class="rounded-full shrink-0 object-cover" style="width:${size}px;height:${size}px" alt="${escapeHTML(d.name||'Doctor')} photo">`;
   return personIcon(d?d.name:'New Doctor', d?d.g:'M', size);
 }
 
@@ -239,21 +324,21 @@ function doctorCardHTML(d){
    <div class="flex items-start gap-3">
     ${docAvatar(d,52)}
     <div class="flex-1 min-w-0">
-     <p class="font-extrabold">${d.name}</p>
-     <p class="text-xs text-t1 font-semibold">${d.spec}</p>
-     <p class="text-xs text-ink2">${deptName(d.dept)}</p>
+     <p class="font-extrabold">${escapeHTML(d.name)}</p>
+     <p class="text-xs text-t1 font-semibold">${escapeHTML(d.spec)}</p>
+     <p class="text-xs text-ink2">${escapeHTML(deptName(d.dept))}</p>
     </div>
-    <span class="text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${STATUS_BADGE[d.status]}">${d.status}</span>
+    <span class="text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${STATUS_BADGE[d.status]}">${escapeHTML(d.status)}</span>
    </div>
    <dl class="mt-4 grid gap-1.5 text-xs">
-    <div class="flex justify-between"><dt class="text-ink2">Qualification</dt><dd class="font-semibold text-right">${d.qualification}</dd></div>
-    <div class="flex justify-between"><dt class="text-ink2">Experience</dt><dd class="font-semibold">${d.exp} Years</dd></div>
-    <div class="flex justify-between"><dt class="text-ink2">Registration No.</dt><dd class="font-semibold">${d.id}</dd></div>
-    <div class="flex justify-between"><dt class="text-ink2">Working Hours</dt><dd class="font-semibold">${d.hours.start} - ${d.hours.end}</dd></div>
+    <div class="flex justify-between"><dt class="text-ink2">Qualification</dt><dd class="font-semibold text-right">${escapeHTML(d.qualification)}</dd></div>
+    <div class="flex justify-between"><dt class="text-ink2">Experience</dt><dd class="font-semibold">${escapeHTML(d.exp)} Years</dd></div>
+    <div class="flex justify-between"><dt class="text-ink2">Registration No.</dt><dd class="font-semibold">${escapeHTML(d.id)}</dd></div>
+    <div class="flex justify-between"><dt class="text-ink2">Working Hours</dt><dd class="font-semibold">${escapeHTML(d.hours.start)} - ${escapeHTML(d.hours.end)}</dd></div>
    </dl>
    <div class="mt-4 flex gap-2">
-    <button onclick="renderDoctorProfile('${d.id}')" class="btn flex-1 rounded-full bg-t1 text-white text-xs font-semibold py-2.5">View Profile</button>
-    <button onclick="renderAddDoctorForm('${d.id}')" class="btn flex-1 rounded-full border border-line text-xs font-semibold py-2.5">Edit</button>
+    <button onclick="renderDoctorProfile(${inlineJSString(d.id)})" class="btn flex-1 rounded-full bg-t1 text-white text-xs font-semibold py-2.5">View Profile</button>
+    <button onclick="renderAddDoctorForm(${inlineJSString(d.id)})" class="btn flex-1 rounded-full border border-line text-xs font-semibold py-2.5">Edit</button>
    </div>
   </div>`;
 }
@@ -264,7 +349,7 @@ function renderDoctorsList(){
   const list=filteredDoctors();
   grid.innerHTML = list.length
     ? list.map(doctorCardHTML).join('')
-    : `<div class="col-span-full text-center text-sm text-ink2 py-10">No doctors match these filters.</div>`;
+    : `<div class="col-span-full text-center text-sm text-ink2 py-10">${DEMO_DOCTORS.length?'No doctors match these filters.':'No doctors have been added yet.'}</div>`;
   icons();
 }
 
@@ -280,25 +365,25 @@ function renderDoctorProfile(id){
   <div class="reveal card rounded-3xl bg-card border border-line p-6 flex flex-wrap items-center gap-5">
    ${docAvatar(d,84)}
    <div class="flex-1 min-w-[200px]">
-    <div class="flex items-center gap-2 flex-wrap"><h1 class="text-2xl font-extrabold">${d.name}</h1><span class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${STATUS_BADGE[d.status]}"><span class="w-1.5 h-1.5 rounded-full ${d.status==='On Leave'?'bg-warn':'bg-ok'}"></span>${d.status}</span></div>
-    <p class="text-t1 font-semibold mt-1">${d.spec} · ${deptName(d.dept)}</p>
-    <p class="text-sm text-ink2 mt-2">${d.qualification}</p>
+    <div class="flex items-center gap-2 flex-wrap"><h1 class="text-2xl font-extrabold">${escapeHTML(d.name)}</h1><span class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${STATUS_BADGE[d.status]}"><span class="w-1.5 h-1.5 rounded-full ${d.status==='On Leave'?'bg-warn':'bg-ok'}"></span>${escapeHTML(d.status)}</span></div>
+    <p class="text-t1 font-semibold mt-1">${escapeHTML(d.spec)} · ${escapeHTML(deptName(d.dept))}</p>
+    <p class="text-sm text-ink2 mt-2">${escapeHTML(d.qualification)}</p>
     <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-     <span class="flex items-center gap-1.5 text-ink2"><i data-lucide="briefcase" style="width:14px"></i>${d.exp} Years Experience</span>
-     <span class="flex items-center gap-1.5 text-ink2"><i data-lucide="badge-check" style="width:14px"></i>Medical Registration: <span class="font-semibold text-ink">${d.id}</span></span>
+     <span class="flex items-center gap-1.5 text-ink2"><i data-lucide="briefcase" style="width:14px"></i>${escapeHTML(d.exp)} Years Experience</span>
+     <span class="flex items-center gap-1.5 text-ink2"><i data-lucide="badge-check" style="width:14px"></i>Medical Registration: <span class="font-semibold text-ink">${escapeHTML(d.id)}</span></span>
     </div>
    </div>
-   <button onclick="renderAddDoctorForm('${d.id}')" class="btn shrink-0 rounded-full border border-line px-5 py-2.5 text-sm font-semibold">Edit Doctor</button>
+   <button onclick="renderAddDoctorForm(${inlineJSString(d.id)})" class="btn shrink-0 rounded-full border border-line px-5 py-2.5 text-sm font-semibold">Edit Doctor</button>
   </div>
 
   <div class="reveal card rounded-3xl bg-card border border-line p-6">
    <h3 class="font-extrabold">Professional Information</h3>
    <dl class="mt-4 grid sm:grid-cols-2 gap-4 text-sm">
-    <div><dt class="text-ink2">Specialization</dt><dd class="font-bold mt-0.5">${d.spec}</dd></div>
-    <div><dt class="text-ink2">Department</dt><dd class="font-bold mt-0.5">${deptName(d.dept)}</dd></div>
-    <div><dt class="text-ink2">Qualification</dt><dd class="font-bold mt-0.5">${d.qualification}</dd></div>
-    <div><dt class="text-ink2">Experience</dt><dd class="font-bold mt-0.5">${d.exp} Years</dd></div>
-    <div><dt class="text-ink2">Registration Number</dt><dd class="font-bold mt-0.5">${d.id}</dd></div>
+    <div><dt class="text-ink2">Specialization</dt><dd class="font-bold mt-0.5">${escapeHTML(d.spec)}</dd></div>
+    <div><dt class="text-ink2">Department</dt><dd class="font-bold mt-0.5">${escapeHTML(deptName(d.dept))}</dd></div>
+    <div><dt class="text-ink2">Qualification</dt><dd class="font-bold mt-0.5">${escapeHTML(d.qualification)}</dd></div>
+    <div><dt class="text-ink2">Experience</dt><dd class="font-bold mt-0.5">${escapeHTML(d.exp)} Years</dd></div>
+    <div><dt class="text-ink2">Registration Number</dt><dd class="font-bold mt-0.5">${escapeHTML(d.id)}</dd></div>
     <div><dt class="text-ink2">Emergency Availability</dt><dd class="font-bold mt-0.5 ${d.emergency?'text-ok':'text-ink2'}">${d.emergency?'Available':'Not Available'}</dd></div>
    </dl>
   </div>
@@ -308,7 +393,7 @@ function renderDoctorProfile(id){
    <div class="mt-4 grid gap-2 text-sm">
     ${dayLabels.map((l,i)=>{
       const on=d.days[i];
-      return `<div class="avail-row ${on?'on':'off'}"><span class="font-semibold">${l}</span><span class="${on?'text-ok font-bold':'text-ink2 font-semibold'}">${on? d.hours.start+' - '+d.hours.end : 'Not Available'}</span></div>`;
+      return `<div class="avail-row ${on?'on':'off'}"><span class="font-semibold">${l}</span><span class="${on?'text-ok font-bold':'text-ink2 font-semibold'}">${on? escapeHTML(d.hours.start)+' - '+escapeHTML(d.hours.end) : 'Not Available'}</span></div>`;
     }).join('')}
    </div>
   </div>
@@ -317,27 +402,31 @@ function renderDoctorProfile(id){
 }
 
 /* ---------------- Add / Edit Doctor ---------------- */
-let pendingPhoto=null; // data URL of a newly chosen photo for the form currently open (demo-only, kept in memory)
+let pendingPhoto=null;
+let pendingPhotoFile=null;
+let photoRemoved=false;
 
 function renderAddDoctorForm(editId){
   const d = editId ? DEMO_DOCTORS.find(x=>x.id===editId) : null;
   const dayLabels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const days = d ? d.days : [true,true,true,true,true,true,false];
   pendingPhoto = d && d.photo ? d.photo : null;
+  pendingPhotoFile = null;
+  photoRemoved = false;
 
   document.getElementById('view-add-doctor').innerHTML=`
   <button onclick="renderDoctorsPage();showView('doctors')" class="reveal text-sm text-t1 font-semibold flex items-center gap-1 w-fit"><i data-lucide="arrow-left" style="width:15px"></i>Back to Doctors &amp; Specialists</button>
 
   <div class="reveal card rounded-3xl bg-card border border-line p-6 max-w-3xl">
    <h2 class="text-xl font-extrabold">${d?'Edit Doctor':'Add New Doctor'}</h2>
-   <p class="text-sm text-ink2 mt-1">${d?"Update this doctor's profile and availability.":"Add a doctor to this hospital's medical staff. This is demo data only and is not yet sent to a server."}</p>
+   <p class="text-sm text-ink2 mt-1">${d?"Update this doctor's profile and availability.":"Add a doctor to this hospital's medical staff."}</p>
 
-   <form id="docForm" class="mt-6 grid gap-4" onsubmit="return submitDoctorForm(event, ${d?`'${d.id}'`:'null'})">
+   <form id="docForm" class="mt-6 grid gap-4" onsubmit="return submitDoctorForm(event, ${d?inlineJSString(d.id):'null'})">
     <div class="flex items-center gap-4">
      <div id="photoPreviewWrap">${docAvatar(d,60)}</div>
      <div>
       <label class="form-label mb-0">Doctor Photo</label>
-      <p class="text-xs text-ink2">Upload a photo, or leave blank to use an illustrated avatar (demo mode — stored in-browser only).</p>
+      <p class="text-xs text-ink2">Upload a JPG, PNG or WebP image (maximum 2MB).</p>
       <div class="mt-2 flex items-center gap-2">
        <label class="btn rounded-full border border-line text-xs font-semibold px-4 py-2 cursor-pointer">
         Upload Photo
@@ -349,19 +438,23 @@ function renderAddDoctorForm(editId){
     </div>
 
     <div class="grid sm:grid-cols-2 gap-4">
-     <div><label class="form-label">Full Name</label><input required name="name" value="${d?d.name:''}" class="form-input" placeholder="Dr. Full Name"></div>
-     <div><label class="form-label">Email</label><input required type="email" name="email" value="${d?emailFromName(d.name):''}" class="form-input" placeholder="doctor@hospital.com"></div>
+     <div><label class="form-label">Full Name</label><input required name="name" value="${escapeHTML(d?d.name:'')}" class="form-input" placeholder="Dr. Full Name"></div>
+     <div><label class="form-label">Email</label><input required type="email" name="email" value="${escapeHTML(d?(d.email||emailFromName(d.name)):'')}" class="form-input" placeholder="doctor@hospital.com"></div>
     </div>
     <div class="grid sm:grid-cols-2 gap-4">
-     <div><label class="form-label">Phone</label><input required name="phone" value="${d?'+91 98'+String(Math.abs(hashStr(d.id))).slice(0,8):''}" class="form-input" placeholder="+91 XXXXX XXXXX"></div>
-     <div><label class="form-label">Medical Registration Number</label><input required name="regNo" value="${d?d.id:''}" ${d?'readonly':''} class="form-input" placeholder="MED-XXXXX"></div>
+     <div><label class="form-label">Phone</label><input required name="phone" value="${escapeHTML(d?(d.phone||'+91 98'+String(Math.abs(hashStr(d.id))).slice(0,8)):'')}" class="form-input" placeholder="+91 XXXXX XXXXX"></div>
+     <div><label class="form-label">Medical Registration Number</label><input required name="regNo" value="${escapeHTML(d?d.id:'')}" ${d?'readonly':''} class="form-input" placeholder="MED-XXXXX"></div>
     </div>
     <div class="grid sm:grid-cols-2 gap-4">
-     <div><label class="form-label">Qualification</label><input required name="qualification" value="${d?d.qualification:''}" class="form-input" placeholder="MBBS, MD ..."></div>
+     <div><label class="form-label">Qualification</label><input required name="qualification" value="${escapeHTML(d?d.qualification:'')}" class="form-input" placeholder="MBBS, MD ..."></div>
      <div><label class="form-label">Years of Experience</label><input required type="number" min="0" max="60" name="exp" value="${d?d.exp:''}" class="form-input" placeholder="e.g. 8"></div>
     </div>
+    ${d?'':`<div class="grid sm:grid-cols-2 gap-4">
+     <div><label class="form-label">Password</label><input required type="password" minlength="8" autocomplete="new-password" name="password" class="form-input" placeholder="At least 8 characters"></div>
+     <div><label class="form-label">Confirm Password</label><input required type="password" minlength="8" autocomplete="new-password" name="confirmPassword" class="form-input" placeholder="Re-enter password"></div>
+    </div>`}
     <div class="grid sm:grid-cols-2 gap-4">
-     <div><label class="form-label">Specialization</label><input required name="spec" value="${d?d.spec:''}" class="form-input" placeholder="e.g. Cardiologist"></div>
+     <div><label class="form-label">Specialization</label><input required name="spec" value="${escapeHTML(d?d.spec:'')}" class="form-input" placeholder="e.g. Cardiologist"></div>
      <div><label class="form-label">Department</label>
       <select required name="dept" class="form-input">
        ${DEPARTMENTS.map(x=>`<option value="${x.key}" ${d&&d.dept===x.key?'selected':''}>${x.name}</option>`).join('')}
@@ -377,8 +470,8 @@ function renderAddDoctorForm(editId){
     </div>
 
     <div class="grid sm:grid-cols-2 gap-4">
-     <div><label class="form-label">Working Hours — Start</label><input name="start" value="${d?d.hours.start:'09:00 AM'}" class="form-input"></div>
-     <div><label class="form-label">Working Hours — End</label><input name="end" value="${d?d.hours.end:'05:00 PM'}" class="form-input"></div>
+     <div><label class="form-label">Working Hours — Start</label><input required name="start" value="${escapeHTML(d?d.hours.start:'09:00 AM')}" class="form-input"></div>
+     <div><label class="form-label">Working Hours — End</label><input required name="end" value="${escapeHTML(d?d.hours.end:'05:00 PM')}" class="form-input"></div>
     </div>
 
     <div class="grid sm:grid-cols-2 gap-4">
@@ -402,6 +495,7 @@ function renderAddDoctorForm(editId){
      <button type="button" onclick="renderDoctorsPage();showView('doctors')" class="btn flex-1 rounded-full border border-line py-3 font-semibold">Cancel</button>
      <button type="submit" class="btn flex-1 rounded-full bg-t1 text-white py-3 font-semibold">${d?'Save Changes':'Add Doctor'}</button>
     </div>
+    <p id="docFormMessage" class="text-sm text-emerg" role="alert"></p>
    </form>
   </div>
   `;
@@ -414,21 +508,35 @@ function emailFromName(name){
   return clean+'@janseva.health';
 }
 
-/* ---------------- Doctor photo upload (demo-only: kept in-browser as a data URL, never sent anywhere) ---------------- */
+/* ---------------- Doctor photo selection ---------------- */
 function handleDoctorPhotoChange(evt){
   const file = evt.target.files && evt.target.files[0];
   if(!file) return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+    alert('Please choose a JPG, PNG or WebP image.');
+    evt.target.value='';
+    return;
+  }
   if(file.size > 2*1024*1024){ alert('Please choose an image under 2MB.'); evt.target.value=''; return; }
+  pendingPhotoFile=file;
+  photoRemoved=false;
   const reader = new FileReader();
   reader.onload = () => {
     pendingPhoto = reader.result;
     const wrap = document.getElementById('photoPreviewWrap');
     if(wrap) wrap.innerHTML = `<img src="${pendingPhoto}" width="60" height="60" class="rounded-full shrink-0 object-cover" style="width:60px;height:60px">`;
   };
+  reader.onerror = () => {
+    pendingPhotoFile=null;
+    evt.target.value='';
+    alert('Could not preview this photo. Please choose it again.');
+  };
   reader.readAsDataURL(file);
 }
 function clearDoctorPhoto(){
   pendingPhoto = null;
+  pendingPhotoFile=null;
+  photoRemoved=true;
   const input = document.getElementById('docPhotoInput');
   if(input) input.value='';
   const wrap = document.getElementById('photoPreviewWrap');
@@ -436,36 +544,106 @@ function clearDoctorPhoto(){
   if(wrap) wrap.innerHTML = personIcon(nameVal, 'M', 60);
 }
 
-function submitDoctorForm(e, editId){
+async function submitDoctorForm(e, editId){
   e.preventDefault();
   const fd=new FormData(e.target);
   const days=[...document.querySelectorAll('#dayPills .day-pill')].map(p=>p.classList.contains('sel'));
-  const payload={
-   name: fd.get('name'),
-   spec: fd.get('spec'),
-   dept: fd.get('dept'),
-   qualification: fd.get('qualification'),
-   exp: Number(fd.get('exp'))||0,
-   hours:{start:fd.get('start'), end:fd.get('end')},
-   days,
-   emergency: fd.get('emergency')==='yes',
-   active: fd.get('active')==='active',
-   photo: pendingPhoto || null,
-  };
-
-  if(editId){
-   const d=DEMO_DOCTORS.find(x=>x.id===editId);
-   Object.assign(d, payload, {g:d.g});
-   HospitalAPI.updateDoctor(editId,payload).catch(()=>{}); // demo-only, endpoint not live yet
-  } else {
-   DOC_SEQ++;
-   const id='MED-1'+(9000+DOC_SEQ);
-   DEMO_DOCTORS.push({id, g: Math.random()>0.5?'M':'F', status:'Available', ...payload});
-   HospitalAPI.addDoctor(payload).catch(()=>{}); // demo-only, endpoint not live yet
+  const message=document.getElementById('docFormMessage');
+  const submitButton=e.target.querySelector('button[type="submit"]');
+  const password=fd.get('password');
+  const confirmPassword=fd.get('confirmPassword');
+  if(!editId && password!==confirmPassword){
+    message.textContent='Password and confirm password do not match.';
+    return false;
+  }
+  if(!editId && !days.some(Boolean)){
+    message.textContent='Select at least one available day.';
+    return false;
   }
 
-  renderDoctorsPage();
-  showView('doctors');
+  if(editId){
+   if(!days.some(Boolean)){
+    message.textContent='Select at least one available day.';
+    return false;
+   }
+   const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+   const payload={
+    fullName:String(fd.get('name')).trim(),
+    email:String(fd.get('email')).trim(),
+    phone:String(fd.get('phone')).trim(),
+    specialization:String(fd.get('spec')).trim(),
+    department:fd.get('dept'),
+    qualification:String(fd.get('qualification')).split(',').map(value=>value.trim()).filter(Boolean),
+    experienceYears:Number(fd.get('exp')),
+    availability:days.flatMap((available,index)=>available?[{
+      day:dayNames[index],
+      startTime:String(fd.get('start')).trim(),
+      endTime:String(fd.get('end')).trim(),
+    }]:[]),
+    emergencyAvailable:fd.get('emergency')==='yes',
+    status:fd.get('active')==='active'?'Active':'Inactive',
+   };
+   submitButton.disabled=true;
+   message.classList.remove('text-emerg');
+   message.classList.add('text-ok');
+   message.textContent='Saving doctor...';
+   try{
+    const result=await HospitalAPI.updateDoctor(editId,payload,pendingPhotoFile,photoRemoved);
+    const updatedDoctor=DEMO_DOCTORS.findIndex(doctor=>doctor.id===editId);
+    if(updatedDoctor!==-1) DEMO_DOCTORS[updatedDoctor]=mapDoctorRecord(result.doctor);
+    doctorNotice=result.message||'Doctor updated successfully.';
+    renderDoctorsPage();
+    showView('doctors');
+   }catch(error){
+    message.classList.remove('text-ok');
+    message.classList.add('text-emerg');
+    message.textContent=error.message;
+   }finally{
+    submitButton.disabled=false;
+   }
+  } else {
+   const dayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+   const payload={
+    fullName:String(fd.get('name')).trim(),
+    email:String(fd.get('email')).trim(),
+    phone:String(fd.get('phone')).trim(),
+    registrationNumber:String(fd.get('regNo')).trim(),
+    qualification:String(fd.get('qualification')).split(',').map(value=>value.trim()).filter(Boolean),
+    specialization:String(fd.get('spec')).trim(),
+    department:fd.get('dept'),
+    experienceYears:Number(fd.get('exp')),
+    availability:days.flatMap((available,index)=>available?[{
+      day:dayNames[index],
+      startTime:String(fd.get('start')).trim(),
+      endTime:String(fd.get('end')).trim(),
+    }]:[]),
+    emergencyAvailable:fd.get('emergency')==='yes',
+    status:fd.get('active')==='active'?'Active':'Inactive',
+    password,
+    confirmPassword,
+   };
+   submitButton.disabled=true;
+   message.classList.remove('text-emerg');
+   message.classList.add('text-ok');
+   message.textContent='Adding doctor...';
+   try{
+    const result=await HospitalAPI.addDoctor(payload);
+    doctorNotice=`Doctor added successfully. Login ID: ${result.doctorId}`;
+    renderDoctorsPage();
+    showView('doctors');
+   }catch(error){
+    message.classList.remove('text-ok');
+    message.classList.add('text-emerg');
+    message.textContent=error.message;
+   }finally{
+    submitButton.disabled=false;
+   }
+  }
+
+  if(editId){
+    renderDoctorsPage();
+    showView('doctors');
+  }
   return false;
 }
 

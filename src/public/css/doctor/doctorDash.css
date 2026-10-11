@@ -68,6 +68,7 @@ body.dd-reduce *{animation:none!important;transition:none!important}
 .dd-profile-text b{font-size:.82rem}.dd-profile-text small{font-size:.7rem;color:var(--text-muted)}
 .dd-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(160deg,var(--teal),var(--teal-dark));color:#fff;font-weight:800;font-size:.8rem;display:grid;place-items:center;flex:none}
 .dd-avatar.lg{width:96px;height:96px;font-size:2rem}
+.dd-avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
 .dd-dd-wrap{position:relative}
 .dd-dropdown{position:absolute;right:0;top:calc(100% + 8px);min-width:220px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 50px -20px rgba(0,111,104,.35);padding:.45rem;z-index:80}
 .dd-dd-item{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;border:0;background:transparent;padding:.6rem .75rem;border-radius:10px;font-size:.86rem;font-weight:600;color:var(--text)}

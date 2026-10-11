@@ -44,6 +44,12 @@ const doctorSchema = new mongoose.Schema(
       select: true,
     },
 
+    doctorId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+
     role: {
       type: String,
       default: "doctor",

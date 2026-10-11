@@ -6,38 +6,40 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{colors:{t1:'#008F83',t2:'#006F68',t3:'#16A394',bg:'#EEF7F5',sec:'#E5F2EF',soft:'#F3F9F7',card:'#F9FCFB',ink:'#263B3A',ink2:'#667573',line:'#D4E6E2',emerg:'#EF5350',ok:'#20A56B',warn:'#F4A340'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
-<link rel="stylesheet" href="/css/hospital/hospitalDash.css"></head>
+<link rel="stylesheet" href="/css/hospital/hospitalDash.css">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css" rel="stylesheet"/>
+</head>
 <body>
 <div class="flex min-h-screen">
 <!-- SIDEBAR -->
 <aside id="sb" class="hidden lg:flex w-64 shrink-0 flex-col bg-white border-r border-line px-4 py-5 sticky top-0 h-screen overflow-y-auto">
  <div class="flex items-center gap-2 px-2">
-  <div class="w-10 h-10 rounded-full bg-t1 grid place-items-center text-white"><i data-lucide="heart-pulse"></i></div>
+  <div class="w-10 h-10 rounded-full bg-t1 grid place-items-center text-white"><img src="01-janseva-logo.png" alt="JanSeva Logo" class="w-full h-full object-cover"></div>
   <div><p class="font-extrabold text-lg leading-none">JanSeva</p><p class="text-[10px] text-ink2 mt-0.5">People First. Health Always.</p></div>
  </div>
  <div class="mt-4 rounded-2xl bg-t1 text-white p-3 flex items-center gap-3">
-  <div class="w-9 h-9 rounded-xl bg-white/20 grid place-items-center"><i data-lucide="building-2" style="width:18px"></i></div>
+  <div class="w-9 h-9 rounded-xl bg-white/20 grid place-items-center"><i class="ri-home-8-fill" style="font-size:30px;"></i></div>
     <div><p class="text-[10px] opacity-80">Hospital Portal</p><p id="sbHospName" class="text-sm font-bold leading-tight"><%= hospital.hospitalName %></p></div>
  </div>
  <nav class="mt-5 grid gap-1 text-sm font-semibold text-ink2 overflow-y-auto">
-  <a data-nav="dash" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl bg-t1/10 text-t1"><i data-lucide="layout-dashboard" style="width:17px"></i>Dashboard</a>
-  <a data-nav="cases" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i data-lucide="siren" style="width:17px"></i>Incoming Emergency Cases</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">5</span></a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="file-text" style="width:17px"></i>Patient Records</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="bed" style="width:17px"></i>Bed Availability</a>
-  <a data-nav="doctors" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i data-lucide="stethoscope" style="width:17px"></i>Doctors &amp; Specialists</a>
-  <a data-nav="departments" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i data-lucide="building" style="width:17px"></i>Departments</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="plus-circle" style="width:17px"></i>Emergency Services</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="truck" style="width:17px"></i>Ambulance</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="calendar" style="width:17px"></i>Appointments</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="folder" style="width:17px"></i>Medical Documents</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i data-lucide="bell" style="width:17px"></i>Notifications</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">3</span></a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="bar-chart-3" style="width:17px"></i>Analytics</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="hospital" style="width:17px"></i>Hospital Profile</a>
-  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i data-lucide="settings" style="width:17px"></i>Settings</a>
+  <a data-nav="dash" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl bg-t1/10 text-t1"><i class="ri-dashboard-fill" style="font-size:20px;"></i>Dashboard</a>
+  <a data-nav="cases" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i class="ri-alarm-warning-line" style="font-size:20px;"></i>Incoming Emergency Cases</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">5</span></a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-dossier-line" style="font-size:20px;"></i>Patient Records</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-hotel-bed-line" style="font-size:20px;"></i>Bed Availability</a>
+  <a data-nav="doctors" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i class="ri-user-heart-fill" style="font-size:20px;"></i>Doctors &amp; Specialists</a>
+  <a data-nav="departments" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft cursor-pointer"><i class="ri-book-open-line" style="font-size:20px;"></i>Departments</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-phone-fill" style="font-size:20px;"></i>Emergency Services</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-truck-line" style="font-size:20px;"></i>Ambulance</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-calendar-event-fill" style="font-size:20px;"></i>Appointments</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-file-copy-fill" style="font-size:20px;"></i>Medical Documents</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft justify-between"><span class="flex items-center gap-3"><i class="ri-notification-badge-fill" style="font-size:20px;"></i>Notifications</span><span class="bg-emerg text-white text-[10px] px-1.5 py-0.5 rounded-full">3</span></a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-bar-chart-2-fill" style="font-size:20px;"></i>Analytics</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-profile-fill" style="font-size:20px;"></i>Hospital Profile</a>
+  <a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft"><i class="ri-list-settings-line" style="font-size:20px;"></i>Settings</a>
  </nav>
  <div class="mt-auto pt-3 grid gap-2">
-  <div class="rounded-2xl bg-soft p-3 flex items-center gap-3 text-sm font-semibold cursor-pointer hover:bg-sec"><div class="w-9 h-9 rounded-xl bg-white grid place-items-center text-t1"><i data-lucide="headphones" style="width:16px"></i></div><div><p>Need Help?</p><p class="text-xs text-ink2 font-normal">JanSeva Support</p></div><i data-lucide="chevron-right" class="ml-auto text-ink2" style="width:15px"></i></div>
-  <button class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft text-sm font-semibold text-ink2"><i data-lucide="log-out" style="width:17px"></i>Logout</button>
+  <div class="rounded-2xl bg-soft p-3 flex items-center gap-3 text-sm font-semibold cursor-pointer hover:bg-sec"><div class="w-9 h-9 rounded-xl bg-white grid place-items-center text-t1"><i class="ri-customer-service-2-fill" style="font-size:20px;"></i></div><div><p>Need Help?</p><p class="text-xs text-ink2 font-normal">JanSeva Support</p></div><i data-lucide="chevron-right" class="ml-auto text-ink2" style="width:15px"></i></div>
+  <button type="button" data-logout class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-soft text-sm font-semibold text-ink2"><i class="ri-logout-circle-r-line" style="font-size:25px;"></i>Logout</button>
  </div>
 </aside>
 
@@ -59,13 +61,13 @@
      <i data-lucide="chevron-down" style="width:15px" class="text-ink2"></i>
     </button>
     <div id="pmenu" class="hidden absolute right-0 mt-2 w-44 bg-white border border-line rounded-xl shadow-lg p-1 text-sm z-40">
-     <a class="block px-3 py-2 rounded-lg hover:bg-soft">Hospital Profile</a><a class="block px-3 py-2 rounded-lg hover:bg-soft">Settings</a><a class="block px-3 py-2 rounded-lg hover:bg-soft text-emerg">Logout</a>
+     <a class="block px-3 py-2 rounded-lg hover:bg-soft">Hospital Profile</a><a class="block px-3 py-2 rounded-lg hover:bg-soft">Settings</a><button type="button" data-logout class="block w-full text-left px-3 py-2 rounded-lg hover:bg-soft text-emerg">Logout</button>
     </div>
    </div>
   </div>
  </div>
  <div id="mmenu" class="hidden lg:hidden border-t border-line px-4 py-3 grid gap-1 text-sm font-semibold text-ink2 max-h-[70vh] overflow-y-auto">
- <a data-nav="dash" class="px-2 py-2">Dashboard</a><a data-nav="cases" class="px-2 py-2">Incoming Emergency Cases</a><a class="px-2 py-2">Bed Availability</a><a class="px-2 py-2">Doctors &amp; Specialists</a><a class="px-2 py-2">Ambulance</a><a class="px-2 py-2">Hospital Profile</a>
+ <a data-nav="dash" class="px-2 py-2">Dashboard</a><a data-nav="cases" class="px-2 py-2">Incoming Emergency Cases</a><a class="px-2 py-2">Bed Availability</a><a class="px-2 py-2">Doctors &amp; Specialists</a><a class="px-2 py-2">Ambulance</a><a class="px-2 py-2">Hospital Profile</a><button type="button" data-logout class="px-2 py-2 text-left text-emerg">Logout</button>
  </div>
 </header>
 
@@ -115,10 +117,10 @@
 
 <!-- STAT CARDS -->
 <div class="reveal grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
- <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Incoming Patients</p><p class="text-3xl font-extrabold mt-1" id="statIncoming">0</p><p class="text-xs text-ink2 mt-1">Active emergency cases</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="ambulance"></i></div></div>
- <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Available Beds</p><p class="text-3xl font-extrabold mt-1">24</p><p class="text-xs text-ink2 mt-1">6 ICU · 18 General</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i data-lucide="bed"></i></div></div>
- <div class="card rounded-2xl bg-t1/8 border border-t1/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Doctors On Duty</p><p class="text-3xl font-extrabold mt-1">18</p><p class="text-xs text-ink2 mt-1">4 Specialists</p></div><div class="w-11 h-11 rounded-xl bg-t1/15 text-t1 grid place-items-center"><i data-lucide="stethoscope"></i></div></div>
- <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Critical Cases</p><p class="text-3xl font-extrabold mt-1 text-emerg" id="statCritical">0</p><p class="text-xs text-emerg font-semibold mt-1">Need immediate attention</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i data-lucide="triangle-alert"></i></div></div>
+ <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Incoming Patients</p><p class="text-3xl font-extrabold mt-1" id="statIncoming">0</p><p class="text-xs text-ink2 mt-1">Active emergency cases</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i class="ri-user-received-fill" style="font-size:20px;"></i></div></div>
+ <div class="card rounded-2xl bg-ok/8 border border-ok/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Available Beds</p><p class="text-3xl font-extrabold mt-1">24</p><p class="text-xs text-ink2 mt-1">6 ICU · 18 General</p></div><div class="w-11 h-11 rounded-xl bg-ok/15 text-ok grid place-items-center"><i class="ri-hotel-bed-fill" style="font-size:20px;"></i></div></div>
+ <div class="card rounded-2xl bg-t1/8 border border-t1/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Doctors On Duty</p><p class="text-3xl font-extrabold mt-1">18</p><p class="text-xs text-ink2 mt-1">4 Specialists</p></div><div class="w-11 h-11 rounded-xl bg-t1/15 text-t1 grid place-items-center"><i class="ri-group-line" style="font-size:20px;"></i></div></div>
+ <div class="card rounded-2xl bg-emerg/8 border border-emerg/20 p-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-ink2">Critical Cases</p><p class="text-3xl font-extrabold mt-1 text-emerg" id="statCritical">0</p><p class="text-xs text-emerg font-semibold mt-1">Need immediate attention</p></div><div class="w-11 h-11 rounded-xl bg-emerg/15 text-emerg grid place-items-center"><i class="ri-alert-line" style="font-size:20px;"></i></div></div>
 </div>
 
 <!-- CASES + PRE-ARRIVAL -->

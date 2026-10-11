@@ -37,6 +37,10 @@ app.use("/janseva/patient-feature", patientFeatureRouter);
 const doctorAuthRouter = require("./routes/doctor.routes");
 app.use("/janseva/doctor/auth",doctorAuthRouter);
 
+// use doctor feature routes
+const doctorFeatureRouter = require("./routes/doctorFeature.routes");
+app.use("/janseva/doctor/feature",doctorFeatureRouter);
+
 app.get("/", (req,res)=>{
     res.render("dashboard/dashboard")
 

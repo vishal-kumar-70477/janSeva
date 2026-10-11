@@ -1,10 +1,11 @@
 const hospitalModel = require("../models/hospital.model")
 const jwt = require("jsonwebtoken");
-const argon2 = require("argon2");
+const bcrypt= require("bcryptjs")
 const config = require("../config/config");
 const counterModel = require("../models/counter.model");
 const registaryModel = require("../models/centralRegistry.model");
 const registryModel = require("../models/centralRegistry.model");
+const { bcryptVerify } = require("hash-wasm");
 
 // hospital register api
 async function registerHospital(req,res){
@@ -28,9 +29,7 @@ async function registerHospital(req,res){
         });
     }
 
-    const hashPassword = await argon2.hash(password,{
-        type:argon2.argon2id
-    });
+    const hashPassword = await bcrypt.hash(password,10)
 
     const counter = await counterModel.findOneAndUpdate({_id:"hospital"},
             {$inc:{sequence:1}},{
@@ -122,7 +121,7 @@ async function loginHospital(req,res){
         });
     }
 
-    const isPasswordValid = await argon2.verify(hospital.password,password);
+    const isPasswordValid = await bcrypt.compare(password, hospital.password)
 
     if(!isPasswordValid){
         return res.status(401).json({
@@ -165,6 +164,19 @@ async function loginHospital(req,res){
             role:hospital.role
         }
     })
+}
+
+function logoutHospital(req,res){
+    res.clearCookie("refreshToken",{
+        httpOnly:true,
+        secure:process.env.NODE_ENV === "production",
+        sameSite:"strict",
+        path:"/"
+    });
+    return res.status(200).json({
+        success:true,
+        message:"Logged out successfully."
+    });
 }
 
 function authenticateHospital(req, res, next){
@@ -227,6 +239,7 @@ async function renderHospitalDashboard(req,res){
 module.exports = {
     registerHospital,
     loginHospital,
+    logoutHospital,
     authenticateHospital,
     getHospitalProfile,
     renderHospitalDashboard

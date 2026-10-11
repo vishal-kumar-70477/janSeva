@@ -11,4 +11,5 @@ patientAuthRouter.get("/login",patientAuthController.renderPatientDashboard);
 patientAuthRouter.post("/register-patient",upload.single("profilePhoto"),patientAuthController.registerPatient);
 
 patientAuthRouter.post("/login",patientAuthController.login);
-module.exports=patientAuthRouter
+patientAuthRouter.post("/logout",patientAuthController.logout);
+module.exports=patientAuthRouter;

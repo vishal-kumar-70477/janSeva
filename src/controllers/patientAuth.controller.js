@@ -66,6 +66,19 @@ async function login(req, res){
 
 }
 
+function logout(req,res){
+    res.clearCookie("refreshToken",{
+        httpOnly:true,
+        secure:process.env.NODE_ENV === "production",
+        sameSite:"strict",
+        path:"/"
+    });
+    return res.status(200).json({
+        success:true,
+        message:"Logged out successfully."
+    });
+}
+
 async function renderPatientDashboard(req, res){
     const {refreshToken} = req.cookies;
 
@@ -272,6 +285,7 @@ function authenticatePatient(req, res, next) {
 module.exports = {
     registerPatient,
     login,
+    logout,
     renderPatientDashboard,
     authenticatePatient
 };

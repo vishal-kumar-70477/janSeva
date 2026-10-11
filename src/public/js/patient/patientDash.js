@@ -738,6 +738,19 @@ async function removePhoto() {
 
 /* ---------- event wiring ---------- */
 const ACTIONS={
+  logout:async()=>{
+    try{
+      const response=await fetch('/janseva/patient-auth/logout',{
+        method:'POST',
+        credentials:'same-origin'
+      });
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.message||'Could not log out.');
+      window.location.replace('/');
+    }catch(error){
+      window.alert(error.message||'Could not log out. Please try again.');
+    }
+  },
   'edit-profile':editProfile,'edit-emergency':editEmergency,'upload-doc':uploadDoc,
   'close-modal':closeModal,'dashboard':()=>showView('dashboard'),'profile':()=>showView('profile'),
   'change-photo':()=>$('pfPhotoInput')?.click(),'remove-photo':removePhoto,
