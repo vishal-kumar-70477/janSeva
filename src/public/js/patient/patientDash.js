@@ -297,10 +297,11 @@ function completion(){
     {key:'emergency',label:'Emergency contact',   w:20,ok:[e.fullName,e.relationship,e.mobNo].every(has)},
     {key:'conditions',label:'Medical conditions', w:10,ok:has(P.medicalConditions)},
     {key:'allergies',label:'Allergies',           w:5, ok:has(P.allergies)},
-    {key:'meds',     label:'Current medications', w:5, ok:has(P.medications)},
-    {key:'docs',     label:'Medical documents',   w:5, ok:P.medicalHistory.some(r=>r.reportPdfUrl)}
+    {key:'meds',     label:'Current medications', w:5, ok:has(P.medications)}
   ];
-  return {parts,pct:parts.reduce((s,p)=>s+(p.ok?p.w:0),0),by:Object.fromEntries(parts.map(p=>[p.key,p.ok]))};
+  const totalWeight=parts.reduce((sum,p)=>sum+p.w,0);
+  const completedWeight=parts.reduce((sum,p)=>sum+(p.ok?p.w:0),0);
+  return {parts,pct:Math.round(completedWeight/totalWeight*100),by:Object.fromEntries(parts.map(p=>[p.key,p.ok]))};
 }
 const li=(ok,label)=>`<li class="flex items-center gap-2 ${ok?'text-ok font-semibold':'text-ink2'}"><i class="${ok?'ri-checkbox-circle-fill':'ri-checkbox-blank-circle-line'}" style="font-size:16px"></i>${label}</li>`;
 
@@ -356,8 +357,8 @@ function syncDashboard(first=false){
   const ring=$('ring');
   if(ring){ring.dataset.completion=c.pct;if(!first)ring.style.strokeDashoffset=188.5*(1-c.pct/100);}
   const lists={
-    welcome:[['personal','Account information'],['emergency','Emergency contact'],['blood','Blood group'],['conditions','Medical conditions'],['docs','Medical documents']],
-    readiness:[['personal','Personal information completed'],['blood','Blood group added'],['emergency','Emergency contact added'],['allergies','Allergy information added'],['docs','Medical documents added','Medical documents incomplete']]
+    welcome:[['personal','Account information'],['emergency','Emergency contact'],['blood','Blood group'],['conditions','Medical conditions']],
+    readiness:[['personal','Personal information completed'],['blood','Blood group added'],['emergency','Emergency contact added'],['allergies','Allergy information added']]
   };
   document.querySelectorAll('[data-checklist]').forEach(ul=>{
     ul.innerHTML=(lists[ul.dataset.checklist]||[]).map(([k,done,todo])=>li(c.by[k],c.by[k]?done:(todo||done))).join('');
@@ -605,9 +606,7 @@ function renderSuccess(){
     <div class="text-left"><p class="text-xs font-bold text-ink2">Profile Completion</p><p class="text-2xl font-extrabold">${c.pct}%</p></div>
    </div>
    <ul class="mt-6 text-sm grid gap-2 text-left max-w-xs mx-auto">${items.map(([k,l])=>li(c.by[k]||(k==='conditions'&&c.by.allergies),l)).join('')}</ul>
-   ${c.pct<100?`<p class="text-xs text-ink2 mt-4">Upload a medical document to reach 100%.</p>`:''}
    <div class="mt-6 flex flex-wrap justify-center gap-3">
-    ${c.pct<100?'<button data-action="upload-doc" class="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold">+ Upload Document</button>':''}
     <button data-action="dashboard" class="btn rounded-full bg-t1 text-white px-6 py-2.5 text-sm font-semibold">Go to Dashboard →</button>
    </div></div>`;
 }

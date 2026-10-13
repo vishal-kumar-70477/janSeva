@@ -100,20 +100,20 @@ async function renderPatientDashboard(req, res){
         const age = today.getFullYear() - birthDate.getFullYear() -
             ((today.getMonth() < birthDate.getMonth() ||
               (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) ? 1 : 0);
-        const profileFields = [
-            patient.fullName,
-            patient.dateOfBirth,
-            patient.mobNo,
-            patient.email,
-            patient.address?.city,
-            patient.address?.state,
-            patient.emergencyContact?.fullName,
-            patient.emergencyContact?.mobNo,
-            patient.bloodGroup,
-            patient.medicalConditions,
-            patient.medications
+        const hasProfileValue = value =>
+            value != null && String(value).trim() !== "" && String(value).trim() !== "Not added";
+        const profileParts = [
+            {weight: 20, complete: [patient.fullName, patient.dateOfBirth, patient.gender, patient.mobNo, patient.email].every(hasProfileValue)},
+            {weight: 20, complete: [patient.address?.street, patient.address?.city, patient.address?.state, patient.address?.pincode].every(hasProfileValue)},
+            {weight: 15, complete: hasProfileValue(patient.bloodGroup)},
+            {weight: 20, complete: [patient.emergencyContact?.fullName, patient.emergencyContact?.relationship, patient.emergencyContact?.mobNo].every(hasProfileValue)},
+            {weight: 10, complete: hasProfileValue(patient.medicalConditions)},
+            {weight: 5, complete: hasProfileValue(patient.allergies)},
+            {weight: 5, complete: hasProfileValue(patient.medications)}
         ];
-        const profileCompletion = Math.round(profileFields.filter(Boolean).length / profileFields.length * 100);
+        const totalWeight = profileParts.reduce((sum, part) => sum + part.weight, 0);
+        const completedWeight = profileParts.reduce((sum, part) => sum + (part.complete ? part.weight : 0), 0);
+        const profileCompletion = Math.round(completedWeight / totalWeight * 100);
 
         return res.render("patient/patientDash", {patient, age, profileCompletion});
     }catch(error){

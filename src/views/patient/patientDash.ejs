@@ -114,7 +114,6 @@
   <li class="flex items-center gap-2 <%= patient.emergencyContact?.fullName ? 'text-ok font-semibold' : 'text-ink2' %>"><i data-lucide="<%= patient.emergencyContact?.fullName ? 'check-circle-2' : 'circle' %>" style="width:16px"></i>Emergency contact</li>
   <li class="flex items-center gap-2 <%= patient.bloodGroup ? 'text-ok font-semibold' : 'text-ink2' %>"><i data-lucide="<%= patient.bloodGroup ? 'check-circle-2' : 'circle' %>" style="width:16px"></i>Blood group</li>
   <li class="flex items-center gap-2 <%= patient.medicalConditions && patient.medicalConditions !== 'Not added' ? 'text-ok font-semibold' : 'text-ink2' %>"><i data-lucide="<%= patient.medicalConditions && patient.medicalConditions !== 'Not added' ? 'check-circle-2' : 'circle' %>" style="width:16px"></i>Medical conditions</li>
-  <li class="flex items-center gap-2 text-ink2"><i data-lucide="circle" style="width:16px"></i>Medical documents</li>
   </ul>
   <button class="btn mt-4 w-full rounded-full bg-t1 text-white py-2.5 text-sm font-semibold">Complete My Profile →</button>
   <p class="text-center text-xs text-t1 font-semibold mt-2 underline cursor-pointer">Skip for now</p>
@@ -215,7 +214,6 @@
    <li class="flex items-center gap-2 text-ok font-semibold"><i data-lucide="check-circle-2" style="width:16px"></i>Blood group added</li>
    <li class="flex items-center gap-2 text-ok font-semibold"><i data-lucide="check-circle-2" style="width:16px"></i>Emergency contact added</li>
    <li class="flex items-center gap-2 text-ok font-semibold"><i data-lucide="check-circle-2" style="width:16px"></i>Allergy information added</li>
-   <li class="flex items-center gap-2 text-ink2"><i data-lucide="circle" style="width:16px"></i>Medical documents incomplete</li>
   </ul>
   <button class="btn mt-4 w-full rounded-full bg-t1 text-white py-2.5 text-sm font-semibold">Complete Profile →</button>
  </div>
