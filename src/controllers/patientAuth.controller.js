@@ -5,6 +5,13 @@ const config = require("../config/config");
 const counterModel = require("../models/counter.model");
 const registryModel = require("../models/centralRegistry.model");
 const {uploadFile} = require("../Services/storage.service");
+const {
+    createAuthSession,
+    isAuthSessionActive,
+    revokeAuthSession,
+    setRefreshTokenCookie,
+    clearRefreshTokenCookie
+} = require("../Services/authSession.service");
 
 //login
 
@@ -38,24 +45,9 @@ async function login(req, res){
             message:"Password is inncoreect"
         })
     }
-     const refreshToken = jwt.sign({
-        id: user._id
-    }, config.JWT_SECRET_KEY,{
-        expiresIn:"7d"
-    })
-    const accessToken = jwt.sign({
-        id: user._id,
-        role: user.role
-    }, config.JWT_SECRET_KEY,{
-        expiresIn:"15min"
-    })
+    const {accessToken,refreshToken} = await createAuthSession(user,"patient");
 
-    res.cookie("refreshToken", refreshToken, {
-        httpOnly:true,
-        secure:process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        maxAge:7*24*60*60*1000
-    });
+    setRefreshTokenCookie(res,refreshToken);
 
     return res.json({
         success:true,
@@ -66,17 +58,22 @@ async function login(req, res){
 
 }
 
-function logout(req,res){
-    res.clearCookie("refreshToken",{
-        httpOnly:true,
-        secure:process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        path:"/"
-    });
-    return res.status(200).json({
-        success:true,
-        message:"Logged out successfully."
-    });
+async function logout(req,res){
+    try{
+        await revokeAuthSession(req.cookies?.refreshToken);
+        clearRefreshTokenCookie(res);
+        return res.status(200).json({
+            success:true,
+            message:"Logged out successfully."
+        });
+    }catch(error){
+        console.error("PATIENT LOGOUT ERROR:",error);
+        clearRefreshTokenCookie(res);
+        return res.status(500).json({
+            success:false,
+            message:"Could not revoke your session. Please try again."
+        });
+    }
 }
 
 async function renderPatientDashboard(req, res){
@@ -88,6 +85,10 @@ async function renderPatientDashboard(req, res){
 
     try{
         const payload = jwt.verify(refreshToken, config.JWT_SECRET_KEY);
+        if(!await isAuthSessionActive(payload)){
+            clearRefreshTokenCookie(res);
+            return res.redirect("/");
+        }
         const patient = await patientModel.findById(payload.id).lean();
 
         if(!patient || patient.role !== "patient"){
@@ -116,7 +117,7 @@ async function renderPatientDashboard(req, res){
 
         return res.render("patient/patientDash", {patient, age, profileCompletion});
     }catch(error){
-        res.clearCookie("refreshToken");
+        clearRefreshTokenCookie(res);
         return res.redirect("/");
     }
 }
@@ -127,16 +128,17 @@ async function registerPatient(req,res){
     const {fullName,gender,dateOfBirth,mobNo,email,password,address,emergencyContact,bloodGroup,allergies,medicalHistory,medications,additionalInfo} = req.body;
 
     const profilePhoto = req.file;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedMobNo = String(mobNo || "").trim();
 
-
-    if(!fullName || !gender || !dateOfBirth || !mobNo || !email || !password || !address || !emergencyContact){
+    if(!fullName || !gender || !dateOfBirth || !normalizedMobNo || !normalizedEmail || !password || !address || !emergencyContact){
         return res.status(400).json({
             success:false,
             message:"Please fill mandatory fields"
         });
     }
 
-    const isPatientExist = await patientModel.findOne({$or:[{email},{mobNo}]});
+    const isPatientExist = await patientModel.findOne({$or:[{email:normalizedEmail},{mobNo:normalizedMobNo}]});
 
     if(isPatientExist){
         return res.status(409).json({
@@ -154,35 +156,20 @@ async function registerPatient(req,res){
         fullName,
         gender,
         dateOfBirth,
-        mobNo,
-        email,
+        mobNo:normalizedMobNo,
+        email:normalizedEmail,
         password:hashPassword,
         address,
         emergencyContact,
         bloodGroup,
         allergies,
-        medicalHistory,
+        medicalConditions:medicalHistory,
         medications,
         additionalInfo,
         ...(profilePhotoUrl ? {profilePhotoUrl} : {})
     });
 
     // access token 
-    const accessToken = jwt.sign({
-        id:patient._id,
-        role:patient.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"15m"
-    });
-
-    // refresh token
-    const refreshToken = jwt.sign({
-        id:patient._id,
-        role:patient.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"7d"
-    });
-
     const counter = await counterModel.findOneAndUpdate({_id:"patient"},
         {$inc:{sequence:1}},{
             new:true,
@@ -194,12 +181,9 @@ async function registerPatient(req,res){
     patient.patientId = patientId;
     await patient.save();
 
-    res.cookie("refreshToken",refreshToken,{
-        httpOnly:true,
-        secure:process.env.NODE_ENV === "production",
-        sameSite:true,
-        maxAge:7*24*60*60*1000
-    });
+    const {accessToken,refreshToken} = await createAuthSession(patient,"patient");
+
+    setRefreshTokenCookie(res,refreshToken);
 
     await registryModel.create({
         patientId:patient.patientId
@@ -234,7 +218,7 @@ async function otpVerification(req,res){
 
 }
 
-function authenticatePatient(req, res, next) {
+async function authenticatePatient(req, res, next) {
     const authorization = req.get("Authorization") || "";
 
     const [scheme, token] = authorization.split(" ");
@@ -256,6 +240,13 @@ function authenticatePatient(req, res, next) {
             authToken,
             config.JWT_SECRET_KEY
         );
+
+        if(!await isAuthSessionActive(payload)){
+            return res.status(401).json({
+                success:false,
+                message:"Session expired or revoked. Please log in again."
+            });
+        }
 
         if (payload.role && payload.role !== "patient") {
             return res.status(403).json({

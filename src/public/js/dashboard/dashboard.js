@@ -385,10 +385,13 @@ function renderPatientStep(step){
         {name:'password', label:'Create Password', type:'password', placeholder:'At least 8 characters', validate:'password'},
         {name:'confirmPassword', label:'Confirm Password', type:'password', placeholder:'Re-enter password', validate:'confirm', matches:'password'},
       ], false)}
-      <label class="chip-check mt-4">
-        <input type="checkbox" name="terms" data-validate="required">
-        I agree to the JanSeva Terms &amp; Privacy Policy.
-      </label>
+      <div class="field mt-4">
+        <label class="chip-check">
+          <input type="checkbox" name="terms" data-validate="required">
+          I agree to the JanSeva Terms &amp; Privacy Policy.
+        </label>
+        <span class="err"></span>
+      </div>
       <div class="privacy-note">
         Your health information is sensitive. JanSeva uses role-based access so relevant information
         can be accessed only by authorized users according to the system's permissions.
@@ -575,6 +578,7 @@ function renderHospitalRegister(){
      ${grid([
        {name:'address',label:'Address',type:'text',placeholder:'Street address',validate:'required'},
        {name:'city',label:'City',type:'text',placeholder:'City',validate:'required'},
+       {name:'district',label:'District',type:'text',placeholder:'District',validate:'required'},
        {name:'state',label:'State',type:'text',placeholder:'State',validate:'required'},
        {name:'pin',label:'PIN Code',type:'text',placeholder:'6-digit PIN',validate:'required'},
      ])}
@@ -622,10 +626,11 @@ async function hospitalSubmit(e){
     password: form.get('password'),
     ownership: form.get('type').toLowerCase() === 'government' ? 'government' : 'private',
     address: {
+      street: form.get('address'),
       city: form.get('city'),
+      district: form.get('district'),
       state: form.get('state'),
-      pincode: form.get('pin'),
-      district: form.get('address')
+      pincode: form.get('pin')
     },
     contacts: {
       email: form.get('email'),

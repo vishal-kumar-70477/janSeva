@@ -3,6 +3,8 @@ const jwt = require("jsonwebtoken");
 const {uploadFile} = require("../Services/storage.service")
 const hospitalModel = require("../models/hospital.model");
 const emergencyModel = require("../models/emergency.model");
+const assignModel = require("../models/assign.model");
+const doctorEmergencyModel = require("../models/doctorEmergency.model");
 const config = require("../config/config");
 const {Types} = require("mongoose");
 const medicalHistoryModel= require("../models/medicalHistory.model")
@@ -46,8 +48,6 @@ function specialistForDepartment(department) {
 // vishal
 function getPatientIdFromRequest(req){
     const refreshToken = req.cookies.refreshToken;
-
-    console.log("🍪 Refresh Token exists:", !!refreshToken);
 
     if(!refreshToken) return null;
 
@@ -98,6 +98,34 @@ async function createEmergency(req,res){
         if(!patient){
             return res.status(404).json({success:false,message:"Patient not found"});
         }
+        const historyDocument = await medicalHistoryModel.findOne({patientId:patient.patientId})
+            .select("medicalHistory").lean();
+        const patientMedicalHistory = {
+            bloodGroup:patient.bloodGroup || "",
+            allergies:patient.allergies || "",
+            existingConditions:patient.medicalConditions || "",
+            currentMedications:patient.medications || "",
+            additionalInfo:patient.additionalInfo || "",
+            emergencyContact:patient.emergencyContact ? {
+                fullName:patient.emergencyContact.fullName || "",
+                mobNo:patient.emergencyContact.mobNo || "",
+                relationship:patient.emergencyContact.relationship || "",
+                email:patient.emergencyContact.email || ""
+            } : null,
+            documents:(historyDocument?.medicalHistory || []).map(record => ({
+                medicalRecordId:String(record._id),
+                title:record.title || "",
+                hospitalName:record.hospitalName || "",
+                hospitalLocation:record.hospitalLocation || "",
+                department:record.department || "",
+                doctor:record.doctor || "",
+                year:record.year || null,
+                fileName:record.fileName || "",
+                fileSize:record.fileSize || 0,
+                hasDocument:Boolean(record.reportPdfUrl),
+                uploadedAt:record.uploadedAt || null
+            }))
+        };
         const isEmergencyExist = await emergencyModel.findOne({
             patientId:patient.patientId,
             status:{$ne:"Completed"}
@@ -135,6 +163,7 @@ async function createEmergency(req,res){
             currentSymptoms,
             whenDidItStart,
             currentCondition,
+            patientMedicalHistory,
             severity:currentCondition === "Unconscious" || currentCondition === "Difficulty breathing"
                 ? "Critical"
                 : "Serious",
@@ -215,11 +244,14 @@ async function findHospitals(req, res, anyDistrict) {
         const district = String(
             patient.address?.district || ""
         ).trim();
+        const city = String(
+            patient.address?.city || ""
+        ).trim();
 
-        if (!anyDistrict && !district) {
+        if (!anyDistrict && !district && !city) {
             return res.status(400).json({
                 success: false,
-                message: "Add your district to find nearby hospitals"
+                message: "Add your city or district to find nearby hospitals"
             });
         }
 
@@ -232,10 +264,18 @@ async function findHospitals(req, res, anyDistrict) {
             });
         }
 
-        const escapedDistrict = district.replace(
-            /[.*+?^${}()|[\]\\]/g,
-            "\\$&"
-        );
+        const locations = [...new Set([district, city].filter(Boolean))];
+        const locationMatches = locations.flatMap(location => {
+            const escapedLocation = location.replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+            );
+            const exactLocation = new RegExp(`^${escapedLocation}$`, "i");
+            return [
+                {"address.district": exactLocation},
+                {"address.city": exactLocation}
+            ];
+        });
 
         const hospitals = await hospitalModel.find({
             emergencyServices: {
@@ -245,12 +285,7 @@ async function findHospitals(req, res, anyDistrict) {
 
             ...(anyDistrict
                 ? {}
-                : {
-                    "address.district": new RegExp(
-                        `^${escapedDistrict}$`,
-                        "i"
-                    )
-                })
+                : {$or: locationMatches})
         }).select(
             "hospitalName hospitalId address departments emergencyServices"
         ).lean();
@@ -284,7 +319,15 @@ async function findHospitals(req, res, anyDistrict) {
                 hospitalName: hospital.hospitalName,
 
                 district:
-                    hospital.address?.district || "",
+                    hospital.address?.district || hospital.address?.city || "",
+
+                city:
+                    hospital.address?.city || "",
+
+                location: [
+                    hospital.address?.city,
+                    hospital.address?.state
+                ].filter(Boolean).join(", "),
 
                 distanceKm: null,
 
@@ -309,19 +352,18 @@ async function findHospitals(req, res, anyDistrict) {
         // Same district ke hospitals pehle
         matches.sort((a, b) => {
 
-            const aSameDistrict =
-                a.district.trim().toLowerCase() ===
-                district.toLowerCase();
+            const aSameArea = [a.district, a.city].some(location =>
+                locations.some(target => location.trim().toLowerCase() === target.toLowerCase())
+            );
+            const bSameArea = [b.district, b.city].some(location =>
+                locations.some(target => location.trim().toLowerCase() === target.toLowerCase())
+            );
 
-            const bSameDistrict =
-                b.district.trim().toLowerCase() ===
-                district.toLowerCase();
-
-            if (aSameDistrict && !bSameDistrict) {
+            if (aSameArea && !bSameArea) {
                 return -1;
             }
 
-            if (!aSameDistrict && bSameDistrict) {
+            if (!aSameArea && bSameArea) {
                 return 1;
             }
 
@@ -389,7 +431,24 @@ async function getActiveEmergency(req,res){
         if(!emergency){
             return res.json({success:true,emergency:null});
         }
-        return res.json({success:true,emergency});
+        const assignment = await doctorEmergencyModel.findOne({caseId:emergency.caseId})
+            .select("caseId doctorId doctorDetails assignmentDate createdAt status acceptedAt declinedAt completedAt").lean()
+            || await assignModel.findOne({caseId:emergency.caseId})
+                .select("caseId doctorId doctorDetails assignmentDate createdAt status acceptedAt declinedAt completedAt").lean();
+        return res.json({
+            success:true,
+            emergency:{
+                ...emergency,
+                assignment:assignment ? {
+                    caseId:assignment.caseId,
+                    doctorId:String(assignment.doctorId),
+                    doctorDetails:assignment.doctorDetails,
+                    assignmentDate:assignment.assignmentDate,
+                    status:assignment.status || "Doctor Assigned",
+                    assignedAt:assignment.createdAt
+                } : null
+            }
+        });
     }catch(error){
         console.error(error);
         return res.status(500).json({success:false,message:"Could not load the active emergency"});

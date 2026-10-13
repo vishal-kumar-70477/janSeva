@@ -366,8 +366,18 @@ function syncDashboard(first=false){
 
 /* ---------- views ---------- */
 const VIEWS={dashboard:'view-dashboard',profile:'view-profile',complete:'view-complete',medical:'view-medical-history'};
+let currentView='dashboard';
+const viewHistory=[];
 function showView(name,anchor){
+  if(name!==currentView){
+    viewHistory.push(currentView);
+    currentView=name;
+  }
   Object.entries(VIEWS).forEach(([k,id])=>$(id)?.classList.toggle('hidden',k!==name));
+  document.querySelectorAll('[data-mobile-view]').forEach(button=>{
+    if(button.dataset.mobileView===name) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
   $('mmenu')?.classList.add('hidden');$('pmenu')?.classList.add('hidden');
   if(name==='profile') renderProfile();
   if(name==='complete') renderWizard();
@@ -738,6 +748,12 @@ async function removePhoto() {
 
 /* ---------- event wiring ---------- */
 const ACTIONS={
+  back:()=>{
+    if($('emgModal')&&!$('emgModal').classList.contains('hidden')) return closeEmg();
+    const previousView=viewHistory.pop();
+    if(previousView) showView(previousView);
+    else window.history.back();
+  },
   logout:async()=>{
     try{
       const response=await fetch('/janseva/patient-auth/logout',{
@@ -753,6 +769,7 @@ const ACTIONS={
   },
   'edit-profile':editProfile,'edit-emergency':editEmergency,'upload-doc':uploadDoc,
   'close-modal':closeModal,'dashboard':()=>showView('dashboard'),'profile':()=>showView('profile'),
+  documents:()=>showView('profile','pf-docs'),'medical':()=>showView('medical'),'emergency':openEmg,
   'change-photo':()=>$('pfPhotoInput')?.click(),'remove-photo':removePhoto,
   'complete':startWizard,'wiz-back':()=>{step=Math.max(0,step-1);renderWizard();}
 };
@@ -771,7 +788,7 @@ document.addEventListener('click',e=>{
   if(a.closest('#view-profile,#view-complete,#pfModal')) return;
   const text=a.textContent.replace(/\s+/g,' ').trim();
   if(/^Complete (My )?Profile/.test(text)) return startWizard();
-  if(a.closest('aside,#mmenu,#pmenu,main')&&NAV[text]) showView(...NAV[text]);
+  if(a.closest('aside,#mmenu,#pmenu,#mobileBottomNav,main')&&NAV[text]) showView(...NAV[text]);
 });
 document.addEventListener('submit',async e=>{
   const form=e.target;

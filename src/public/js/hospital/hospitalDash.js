@@ -208,11 +208,31 @@ const STATUS_BADGE={
 
 /* ---------------- View routing ---------------- */
 const VIEWS=['dash','doctors','doctor-profile','add-doctor','departments','department-detail'];
-function showView(name){
+const HOSPITAL_VIEW_KEY='janseva_hospital_dashboard_view';
+let currentView='dash';
+const viewHistory=[];
+function showView(name,options={}){
+  if(name!==currentView){
+    if(!options.fromBack) viewHistory.push(currentView);
+    currentView=name;
+  }
   const viewName=name==='cases'?'dash':name;
   VIEWS.forEach(v=>{ const el=document.getElementById('view-'+v); if(el) el.classList.toggle('hidden', v!==viewName); });
+  const savedView={
+    'doctor-profile':'doctors',
+    'add-doctor':'doctors',
+    'department-detail':'departments',
+  }[name]||name;
+  sessionStorage.setItem(HOSPITAL_VIEW_KEY,savedView);
   document.querySelectorAll('.nav-link').forEach(a=>a.classList.toggle('active', a.dataset.nav===name || (name==='doctor-profile'&&a.dataset.nav==='doctors') || (name==='add-doctor'&&a.dataset.nav==='doctors') || (name==='department-detail'&&a.dataset.nav==='departments')));
+  document.querySelectorAll('.hospital-mobile-nav [data-nav]').forEach(button=>{
+    const active=button.dataset.nav===name;
+    button.classList.toggle('active',active);
+    if(active) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
   document.getElementById('mmenu')?.classList.add('hidden');
+  document.querySelector('.hospital-mobile-nav [data-menu-toggle]')?.setAttribute('aria-expanded','false');
   if(name==='cases'){
     window.dispatchEvent(new Event('janseva:cases-changed'));
     requestAnimationFrame(()=>document.getElementById('incomingCases')?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -230,6 +250,19 @@ document.querySelectorAll('[data-nav]').forEach(el=>{
     else if(n==='dash'){ showView('dash'); }
     else if(n==='cases'){ showView('cases'); }
   });
+});
+document.querySelector('.hospital-mobile-nav [data-menu-toggle]')?.addEventListener('click',()=>{
+  const menu=document.getElementById('mmenu');
+  const button=document.querySelector('.hospital-mobile-nav [data-menu-toggle]');
+  const isOpening=menu.classList.contains('hidden');
+  menu.classList.toggle('hidden',!isOpening);
+  button.setAttribute('aria-expanded',String(isOpening));
+});
+document.getElementById('dashboardBackButton')?.addEventListener('click',()=>{
+  const previousView=viewHistory.pop();
+  if(previousView) showView(previousView,{fromBack:true});
+  else if(currentView!=='dash') showView('dash',{fromBack:true});
+  else window.history.back();
 });
 
 /* ---------------- Doctors & Specialists page ---------------- */
@@ -701,4 +734,16 @@ function renderDepartmentDetail(key){
   </div>
   `;
   showView('department-detail');
+}
+
+const savedView=sessionStorage.getItem(HOSPITAL_VIEW_KEY);
+if(savedView==='doctors'){
+  renderDoctorsPage();
+  showView('doctors');
+}else if(savedView==='departments'){
+  renderDepartmentsPage();
+}else if(savedView==='cases'){
+  showView('cases');
+}else{
+  showView('dash');
 }

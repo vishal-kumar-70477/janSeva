@@ -4,6 +4,13 @@ const config = require("../config/config")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const { uploadFile } = require("../Services/storage.service")
+const {
+    createAuthSession,
+    isAuthSessionActive,
+    revokeAuthSession,
+    setRefreshTokenCookie,
+    clearRefreshTokenCookie
+} = require("../Services/authSession.service")
 
 
 
@@ -44,19 +51,9 @@ async function doctorRegister(req,res){
 
     });
 
-    const refreshToken = jwt.sign({
-        id:doctor._id,
-        role:doctor.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"7d"
-    });
+    const {refreshToken} = await createAuthSession(doctor,"doctor");
 
-    res.cookie("refreshToken",refreshToken,{
-        httpOnly:true,
-        secure:true,
-        sameSite:"strict",
-        maxAge:7*24*60*60*1000
-    })
+    setRefreshTokenCookie(res,refreshToken);
 
     
     const counter = await counterModel.findOneAndUpdate({_id:"doctor"},
@@ -139,19 +136,9 @@ async function doctorLogin(req,res){
         });
     }
 
-    const refreshToken = jwt.sign({
-        id:doctor._id,
-        role:doctor.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"7d"
-    });
+    const {refreshToken} = await createAuthSession(doctor,"doctor");
 
-    res.cookie("refreshToken",refreshToken,{
-        httpOnly:true,
-        secure:process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        maxAge:7*24*60*60*1000
-    });
+    setRefreshTokenCookie(res,refreshToken);
 
     return res.status(200).json({
         success:true,
@@ -160,17 +147,22 @@ async function doctorLogin(req,res){
 
 }
 
-function doctorLogout(req,res){
-    res.clearCookie("refreshToken",{
-        httpOnly:true,
-        secure:process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        path:"/"
-    });
-    return res.status(200).json({
-        success:true,
-        message:"Logged out successfully."
-    });
+async function doctorLogout(req,res){
+    try{
+        await revokeAuthSession(req.cookies?.refreshToken);
+        clearRefreshTokenCookie(res);
+        return res.status(200).json({
+            success:true,
+            message:"Logged out successfully."
+        });
+    }catch(error){
+        console.error("DOCTOR LOGOUT ERROR:",error);
+        clearRefreshTokenCookie(res);
+        return res.status(500).json({
+            success:false,
+            message:"Could not revoke your session. Please try again."
+        });
+    }
 }
 
 
@@ -183,13 +175,17 @@ async function renderDoctorDashboard(req,res){
     let payload;
     try{
         payload = jwt.verify(refreshToken,config.JWT_SECRET_KEY);
+        if(!await isAuthSessionActive(payload)){
+            clearRefreshTokenCookie(res);
+            return res.redirect("/");
+        }
     }catch(error){
-        res.clearCookie("refreshToken");
+        clearRefreshTokenCookie(res);
         return res.redirect("/");
     }
 
     if(!payload || typeof payload !== "object" || payload.role !== "doctor"){
-        res.clearCookie("refreshToken");
+        clearRefreshTokenCookie(res);
         return res.redirect("/");
     }
 
@@ -198,7 +194,7 @@ async function renderDoctorDashboard(req,res){
         .populate("hospital","hospitalName hospitalId")
         .lean();
     if(!doctor){
-        res.clearCookie("refreshToken");
+        clearRefreshTokenCookie(res);
         return res.redirect("/");
     }
 

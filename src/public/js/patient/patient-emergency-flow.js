@@ -225,7 +225,7 @@ function renderHospitalCards(hospitals, noticeMsg) {
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="font-extrabold">${esc(h.hospitalName)}</p>
-          <p class="text-xs text-ink2 mt-0.5">${esc(h.district || 'Nearby')} · ${h.emergencyAvailable ? 'Emergency available' : 'No emergency service'}</p>
+          <p class="text-xs text-ink2 mt-0.5">${esc(h.location || h.district || 'Nearby')} · ${h.emergencyAvailable ? 'Emergency available' : 'No emergency service'}</p>
         </div>
         <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-soft text-ink2">Bed availability unconfirmed</span>
       </div>

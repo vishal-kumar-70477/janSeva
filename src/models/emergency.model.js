@@ -10,6 +10,33 @@ const emergencyStatuses = [
     "Completed"
 ];
 
+const emergencyMedicalHistorySchema = new mongoose.Schema({
+    bloodGroup:String,
+    allergies:String,
+    existingConditions:String,
+    currentMedications:String,
+    additionalInfo:String,
+    emergencyContact:{
+        fullName:String,
+        mobNo:String,
+        relationship:String,
+        email:String
+    },
+    documents:[{
+        medicalRecordId:String,
+        title:String,
+        hospitalName:String,
+        hospitalLocation:String,
+        department:String,
+        doctor:String,
+        year:Number,
+        fileName:String,
+        fileSize:Number,
+        hasDocument:Boolean,
+        uploadedAt:Date
+    }]
+},{_id:false});
+
 const emergencySchema = new mongoose.Schema({
     caseId:{
         type:String,
@@ -73,6 +100,10 @@ const emergencySchema = new mongoose.Schema({
     reportPdfUrl:{
         type:String,
         trim:true
+    },
+    patientMedicalHistory:{
+        type:emergencyMedicalHistorySchema,
+        default:null
     },
     severity:{
         type:String,

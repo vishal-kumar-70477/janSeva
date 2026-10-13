@@ -6,9 +6,12 @@ const imgkit = new ImageKit({
 });
  
 async function uploadFile(file){
+    const fileName = String(file.originalname || "upload.bin")
+        .replace(/^.*[\\/]/,"")
+        .replace(/[\r\n"]/g,"_");
     const result = await imgkit.files.upload({
         file:file.buffer.toString("base64"),
-        fileName:"profilePhoto.jpg"
+        fileName:fileName || "upload.bin"
     });
     return result;
 }

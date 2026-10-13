@@ -48,6 +48,8 @@ body.dd-reduce *{animation:none!important;transition:none!important}
 .dd-topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:.9rem;padding:.8rem 1.5rem;
   background:rgba(249,252,251,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
 .dd-hamburger{display:none}
+.dd-back-btn i{font-size:1.15rem}
+.dd-mobile-nav{display:none}
 .dd-search-wrap{position:relative;flex:1;max-width:460px}
 .dd-search{width:100%;border:1px solid var(--border);background:#EDF6F3;border-radius:999px;padding:.65rem 1rem .65rem 2.6rem;font-size:.9rem;font-family:inherit;color:var(--text)}
 .dd-search:focus{outline:none;border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(0,143,131,.12)}
@@ -297,6 +299,7 @@ body.dd-compact .dd-card{padding:.9rem}
 }
 /* ---------- Mobile: drawer ---------- */
 @media (max-width:767px){
+  .dd-app{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .dd-app{display:block}
   .dd-sidebar{position:fixed;left:0;top:0;bottom:0;width:min(290px,84vw);transform:translateX(-102%);transition:transform .25s ease;box-shadow:0 0 60px rgba(0,0,0,.25)}
   .dd-app.nav-open .dd-sidebar{transform:none}
@@ -323,4 +326,31 @@ body.dd-compact .dd-card{padding:.9rem}
   .dd-hero h1{font-size:1.35rem}
   .dd-notif-dd{position:fixed;left:.6rem;right:.6rem;top:64px;width:auto}
   .dd-profile-dd{position:fixed;right:.6rem;top:64px}
+  .dd-mobile-nav{
+    position:fixed;right:0;bottom:0;left:0;z-index:50;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));
+    background:rgba(255,255,255,.96);border-top:1px solid var(--border);
+    box-shadow:0 -8px 24px rgba(38,59,58,.08);backdrop-filter:blur(14px)
+  }
+  .dd-mobile-nav button{
+    display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    border:0;background:transparent;color:var(--text-muted);font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;
+    line-height:1.2;padding:3px 1px;cursor:pointer
+  }
+  .dd-mobile-nav button i{font-size:21px;line-height:1}
+  .dd-mobile-nav button[aria-current="page"]{color:var(--teal)}
+}
+/* Icons ka size */
+.dd-body i[data-lucide],
+.dd-body svg.lucide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 20px;      /* emoji ka size */
+  font-style: normal;
+  line-height: 1;
+  flex-shrink: 0;
 }

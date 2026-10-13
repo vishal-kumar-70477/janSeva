@@ -1,0 +1,93 @@
+const mongoose = require("mongoose");
+
+const doctorEmergencySchema = new mongoose.Schema({
+    caseId:{
+        type:String,
+        required:true,
+        unique:true,
+        trim:true,
+        index:true
+    },
+    emergencyId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Emergency",
+        required:true
+    },
+    patientId:{
+        type:String,
+        required:true,
+        index:true
+    },
+    doctorId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"doctors",
+        required:true,
+        index:true
+    },
+    hospitalId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Hospital",
+        required:true,
+        index:true
+    },
+    assignmentDate:{
+        type:String,
+        required:true
+    },
+    status:{
+        type:String,
+        enum:["Doctor Assigned","Accepted","Declined","Completed"],
+        default:"Doctor Assigned",
+        index:true
+    },
+    doctorDetails:{
+        fullName:{type:String,required:true},
+        department:{type:String,required:true},
+        specialization:{type:String,required:true},
+        qualification:{type:[String],default:[]},
+        experienceYears:{type:Number,default:0},
+        profileImage:{type:String,default:""}
+    },
+    emergencyDetails:{
+        selectedHospitalName:{type:String,required:true},
+        requiredDepartment:{type:String,required:true},
+        requiredSpecialization:{type:String,required:true},
+        severity:{type:String,default:"Serious"},
+        whatHappened:{type:String,required:true},
+        currentSymptoms:{type:String,required:true},
+        whenDidItStart:{type:String,required:true},
+        currentCondition:{type:String,required:true}
+    },
+    patientMedicalHistory:{
+        type:mongoose.Schema.Types.Mixed,
+        default:null
+    },
+    acceptedAt:{
+        type:Date,
+        default:null
+    },
+    declinedAt:{
+        type:Date,
+        default:null
+    },
+    completedAt:{
+        type:Date,
+        default:null
+    },
+    statusHistory:[{
+        status:{
+            type:String,
+            enum:["Doctor Assigned","Accepted","Declined","Completed"],
+            required:true
+        },
+        at:{
+            type:Date,
+            default:Date.now
+        }
+    }]
+},{
+    timestamps:true,
+    collection:"doctor_emergencies"
+});
+
+module.exports = mongoose.model("DoctorEmergency",doctorEmergencySchema);

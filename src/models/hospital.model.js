@@ -23,6 +23,7 @@ const hospitalSchema = mongoose.Schema({
         trim:true
     },
     address:{
+        street:String,
         city:String,
         district:String,
         state:String,

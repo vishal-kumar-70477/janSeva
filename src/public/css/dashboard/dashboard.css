@@ -767,6 +767,10 @@ section:nth-of-type(even) {
     background: #FFF5F5;
 }
 
+.field.error .chip-check {
+    border-color: var(--emergency);
+}
+
 .field .err {
     display: none;
 

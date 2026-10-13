@@ -1,4 +1,4 @@
-<%# JanSeva — Doctor Dashboard. Doctor profile and authentication are backend-connected; case data is demo data. %>
+<%# JanSeva — Doctor Dashboard. Doctor profile and emergency assignments are backend-connected. %>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -11,6 +11,7 @@
 <!-- Shared JanSeva tokens + form styles (.field, .section-title, .status-pill ...) -->
 <link rel="stylesheet" href="/css/dashboard/dashboard.css">
 <link rel="stylesheet" href="/css/doctor/doctorDash.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css">
 </head>
 <body class="dd-body antialiased" data-doctor-profile="<%= JSON.stringify(doctorProfile) %>">
 
@@ -25,7 +26,7 @@
     <nav id="ddNav" class="dd-nav" aria-label="Main"></nav>
     <div class="dd-sidebar-foot">
       <p><b>Demo mode</b></p>
-      <p>Doctor profile is connected to JanSeva. Patient, case and appointment records are fictional demo data.</p>
+      <p>Doctor profile and emergency assignments are connected to JanSeva. Patient directory and appointment records are fictional demo data.</p>
     </div>
   </aside>
   <div class="dd-overlay" data-act="closeNav"></div>
@@ -33,6 +34,7 @@
   <!-- ============ CONTENT ============ -->
   <div class="dd-content">
     <header class="dd-topbar">
+      <button class="dd-icon-btn dd-back-btn" data-act="back" aria-label="Go back" title="Go back"><i class="ri-arrow-go-back-line" aria-hidden="true"></i></button>
       <button class="dd-icon-btn dd-hamburger" data-act="openNav" aria-label="Open navigation"><i data-lucide="menu"></i></button>
 
       <div class="dd-search-wrap">
@@ -67,6 +69,14 @@
   </div>
 </div>
 
+<nav class="dd-mobile-nav" aria-label="Doctor navigation">
+  <button type="button" data-act="nav" data-page="dashboard" aria-current="page"><i class="ri-dashboard-line" aria-hidden="true"></i><span>Dashboard</span></button>
+  <button type="button" data-act="nav" data-page="emergency"><i class="ri-alarm-warning-line" aria-hidden="true"></i><span>Cases</span></button>
+  <button type="button" data-act="nav" data-page="patients"><i class="ri-user-heart-line" aria-hidden="true"></i><span>Patients</span></button>
+  <button type="button" data-act="nav" data-page="appointments"><i class="ri-calendar-line" aria-hidden="true"></i><span>Appointments</span></button>
+  <button type="button" data-act="nav" data-page="profile"><i class="ri-user-line" aria-hidden="true"></i><span>Profile</span></button>
+</nav>
+
 <!-- Modal root (single) -->
 <div id="ddModalRoot" class="dd-modal-root" aria-live="polite"></div>
 <!-- Toasts (single) -->
@@ -74,7 +84,7 @@
 <!-- Demo logout screen -->
 <div id="ddLoggedOut" class="dd-loggedout" hidden></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js" onerror="window.__nolucide=1"></script>
+<script src="/js/vendor/lucide.min.js"></script>
 <script src="/js/doctor/doctorDash.js" defer></script>
 </body>
 </html>

@@ -1,11 +1,72 @@
-body{background:#EEF7F5;font-family:'Plus Jakarta Sans',sans-serif;color:#263B3A}
+*{box-sizing:border-box}
+html,body{width:100%;max-width:100%;margin:0}
+body{background:#EEF7F5;font-family:'Plus Jakarta Sans',sans-serif;color:#263B3A;overflow-x:hidden}
+.flex-1{min-width:0}
+main{width:100%;min-width:0}
+main .grid>*{min-width:0}
+.card{min-width:0}
 .card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-3px);box-shadow:0 14px 28px -16px rgba(0,111,104,.25)}
 .reveal{transition:opacity .5s,transform .5s}.reveal.pre{opacity:0;transform:translateY(12px)}
 .bar{height:8px;border-radius:99px;background:#E5F2EF;overflow:hidden}.bar>span{display:block;height:100%;background:#008F83;border-radius:99px}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#D4E6E2;border-radius:99px}
 .avatar{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:.8rem;color:#fff;background:#008F83;flex-shrink:0}
 table{border-collapse:collapse}th{font-size:.7rem;text-transform:uppercase;color:#667573;text-align:left;padding:.5rem .75rem}td{padding:.6rem .75rem;font-size:.85rem;border-top:1px solid #D4E6E2}
+img,svg{max-width:100%}
 @media(prefers-reduced-motion:reduce){.reveal{transition:none!important;opacity:1!important;transform:none!important}}
+
+.hospital-mobile-nav{display:none}
+@media(max-width:767px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ .flex.min-h-screen{display:block;min-height:100vh}
+ .flex.min-h-screen>.flex-1{width:100%;max-width:100%;min-width:0}
+ header{position:relative!important;top:auto!important;z-index:20!important}
+ header>.flex{gap:.5rem;padding-left:12px;padding-right:12px}
+ header .ml-auto{gap:.5rem}
+ header .avatar{width:34px;height:34px}
+ header #pmenu{max-width:calc(100vw - 24px)}
+ main{padding:12px!important;gap:14px!important}
+ main>div{width:100%;max-width:100%;min-width:0}
+ main .card{padding:14px!important;border-radius:20px!important}
+ main .grid{min-width:0}
+ main h1,main h2,main h3,main p,main span,main a,main dd,main dt{overflow-wrap:anywhere}
+ main .flex{min-width:0}
+ main .flex>*{min-width:0}
+ main .grid.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ main input,main select,main textarea{max-width:100%;min-width:0}
+ main .filter-input{width:100%}
+ main .chip{max-width:100%;white-space:normal}
+ #incomingCases .card:first-child{padding:10px!important}
+ #incomingCases table{min-width:640px}
+ .card:hover,.doc-card:hover{transform:none;box-shadow:none}
+ .modal-overlay{align-items:flex-start;padding:12px;overflow-x:hidden}
+ .modal-overlay>*{width:100%;max-width:100%;min-width:0}
+ .hospital-mobile-nav{min-height:60px}
+ .hospital-mobile-nav{
+  position:fixed;right:0;bottom:0;left:0;z-index:40;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));
+  background:rgba(255,255,255,.96);border-top:1px solid #D4E6E2;
+  box-shadow:0 -8px 24px rgba(38,59,58,.08);backdrop-filter:blur(14px)
+ }
+ .hospital-mobile-nav button{
+  display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:0;background:transparent;color:#667573;font:600 10px 'Plus Jakarta Sans',sans-serif;
+  line-height:1.2;padding:3px 1px;cursor:pointer
+ }
+ .hospital-mobile-nav button i{font-size:21px;line-height:1}
+ .hospital-mobile-nav button.active{color:#008F83}
+ .hospital-mobile-nav button[data-menu-toggle][aria-expanded="true"]{color:#008F83}
+ #mmenu{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+}
+
+@media(max-width:380px){
+ header>.flex{gap:6px;padding-left:8px;padding-right:8px}
+ header>.flex>button{padding:7px}
+ main{padding:8px!important}
+ main .card{padding:12px!important}
+ main .flex.items-center.justify-between{align-items:flex-start}
+ .hospital-mobile-nav button{font-size:9px}
+}
 
 /* ---- Doctors & Specialists / Departments additions ---- */
 .nav-link.active{background:rgba(0,143,131,.1);color:#008F83}

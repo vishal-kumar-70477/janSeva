@@ -6,6 +6,13 @@ const counterModel = require("../models/counter.model");
 const registaryModel = require("../models/centralRegistry.model");
 const registryModel = require("../models/centralRegistry.model");
 const { bcryptVerify } = require("hash-wasm");
+const {
+    createAuthSession,
+    isAuthSessionActive,
+    revokeAuthSession,
+    setRefreshTokenCookie,
+    clearRefreshTokenCookie
+} = require("../Services/authSession.service");
 
 // hospital register api
 async function registerHospital(req,res){
@@ -52,29 +59,9 @@ async function registerHospital(req,res){
 
     });
 
-    // access token
-    const accessToken = jwt.sign({
-        id:hospital._id,
-        role:hospital.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"15m"
-    });
+    const {accessToken,refreshToken} = await createAuthSession(hospital,"hospital");
 
-    // refresh token
-    const refreshToken = jwt.sign({
-        id:hospital._id,
-        role:hospital.role
-
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"7d"
-    });
-
-    res.cookie("refreshToken",refreshToken,{
-        httpOnly:true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        maxAge:7*24*60*60*1000
-    });
+    setRefreshTokenCookie(res,refreshToken);
 
     return res.status(201).json({
         success:true,
@@ -130,28 +117,9 @@ async function loginHospital(req,res){
         })
     }
 
-    // access token
-    const accessToken = jwt.sign({
-        id:hospital._id,
-        role:hospital.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"15m"
-    });
+    const {accessToken,refreshToken} = await createAuthSession(hospital,"hospital");
 
-    // refreshToken
-    const refreshToken = jwt.sign({
-        id:hospital._id,
-        role:hospital.role
-    },config.JWT_SECRET_KEY,{
-        expiresIn:"7d"
-    });
-
-    res.cookie("refreshToken",refreshToken,{
-        httpOnly:true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        maxAge:7*24*60*60*1000
-    });
+    setRefreshTokenCookie(res,refreshToken);
 
     return res.status(200).json({
         success:true,
@@ -166,20 +134,25 @@ async function loginHospital(req,res){
     })
 }
 
-function logoutHospital(req,res){
-    res.clearCookie("refreshToken",{
-        httpOnly:true,
-        secure:process.env.NODE_ENV === "production",
-        sameSite:"strict",
-        path:"/"
-    });
-    return res.status(200).json({
-        success:true,
-        message:"Logged out successfully."
-    });
+async function logoutHospital(req,res){
+    try{
+        await revokeAuthSession(req.cookies?.refreshToken);
+        clearRefreshTokenCookie(res);
+        return res.status(200).json({
+            success:true,
+            message:"Logged out successfully."
+        });
+    }catch(error){
+        console.error("HOSPITAL LOGOUT ERROR:",error);
+        clearRefreshTokenCookie(res);
+        return res.status(500).json({
+            success:false,
+            message:"Could not revoke your session. Please try again."
+        });
+    }
 }
 
-function authenticateHospital(req, res, next){
+async function authenticateHospital(req, res, next){
     const authorization = req.get("Authorization") || "";
     const [scheme, token] = authorization.split(" ");
     const authToken = scheme === "Bearer" && token ? token : req.cookies?.refreshToken;
@@ -192,6 +165,12 @@ function authenticateHospital(req, res, next){
         const payload = jwt.verify(authToken, config.JWT_SECRET_KEY);
         if(payload.role !== "hospital"){
             return res.status(403).json({success:false, message:"Hospital access required"});
+        }
+        if(!await isAuthSessionActive(payload)){
+            return res.status(401).json({
+                success:false,
+                message:"Session expired or revoked. Please log in again."
+            });
         }
         req.hospitalId = payload.id;
         return next();
@@ -219,6 +198,10 @@ async function renderHospitalDashboard(req,res){
 
     try{
         const payload = jwt.verify(refreshToken, config.JWT_SECRET_KEY);
+        if(!await isAuthSessionActive(payload)){
+            clearRefreshTokenCookie(res);
+            return res.redirect("/");
+        }
         const hospital = await hospitalModel.findById(payload.id).lean();
 
         if(!hospital || hospital.role !== "hospital"){
@@ -231,7 +214,7 @@ async function renderHospitalDashboard(req,res){
             hospitalId: hospital.hospitalId
         });
     }catch(error){
-        res.clearCookie("refreshToken");
+        clearRefreshTokenCookie(res);
         return res.redirect("/");
     }
 }

@@ -1,12 +1,16 @@
 /* ============================================================
    JanSeva — Hospital Emergency Cases (incoming list + case detail)
    ============================================================
-   Load AFTER hospitalDash.js AND emergency-api.js.
+   Load AFTER hospitalDash.js, emergency-api.js AND doctor-assignment.js.
 
    Does not change the existing dashboard layout, colors or cards —
    it loads incoming emergency cases from the server, and injects
    a View Case modal with patient info, emergency info, matching
    info, and a status-update UI.
+
+   CHANGE: clicking "Doctor Assigned" in Emergency Coordination now
+   opens the doctor-selection modal (doctor-assignment.js) instead of
+   changing the status directly. All other status buttons behave as before.
    ============================================================ */
 (() => {
 'use strict';
@@ -33,11 +37,14 @@ function ensureModal() {
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target.id === 'caseModal') closeCaseModal(); });
 }
-function closeCaseModal() { $('caseModal')?.classList.add('hidden'); document.body.style.overflow = ''; }
+function closeCaseModal() { $('caseModal')?.classList.add('hidden'); document.body.style.overflow = ''; openCaseId = null; lastCaseRefreshError = ''; }
 
 const sevColor = { Critical: 'bg-emerg text-white', Serious: 'bg-warn/20 text-warn', Stable: 'bg-ok/15 text-ok' };
 
 let lastLoadError = '';
+let lastCaseRefreshError = '';
+let openCaseId = null;
+let caseRefreshBusy = false;
 
 /* ---------------- incoming cases table ---------------- */
 async function refreshIncomingCases() {
@@ -63,6 +70,24 @@ async function refreshIncomingCases() {
     if (critical) critical.textContent = String(cases.filter(c => c.severity === 'Critical' && c.status !== 'Completed').length);
     lastLoadError = '';
     icons();
+    const modal = $('caseModal');
+    if (openCaseId && modal && !modal.classList.contains('hidden') && !caseRefreshBusy) {
+      caseRefreshBusy = true;
+      try {
+        const latest = await window.EmergencyAPI.getHospitalCase(openCaseId);
+        if (latest && latest.caseId === openCaseId) {
+          lastCaseRefreshError = '';
+          renderCaseModal(latest);
+          icons();
+        }
+      } catch (error) {
+        const message = error.message || 'Could not refresh the open emergency case.';
+        if (lastCaseRefreshError !== message) toast(message, true);
+        lastCaseRefreshError = message;
+      } finally {
+        caseRefreshBusy = false;
+      }
+    }
   } catch (error) {
     if (lastLoadError !== error.message) toast(error.message || 'Could not load emergency cases.', true);
     lastLoadError = error.message;
@@ -79,9 +104,10 @@ setInterval(refreshIncomingCases, 4000);
 /* ---------------- case detail modal ---------------- */
 async function openCaseModal(caseId) {
   ensureModal();
+  openCaseId = caseId;
   try {
     const c = await window.EmergencyAPI.getHospitalCase(caseId);
-    if (!c) return;
+    if (!c || openCaseId !== caseId) return;
     renderCaseModal(c);
     $('caseModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -93,6 +119,27 @@ async function openCaseModal(caseId) {
 
 function fld(l, v) {
   return `<div><p class="text-xs text-ink2">${l}</p><p class="font-semibold text-sm mt-0.5">${v ? esc(v) : '<span class="text-ink2 font-normal">Not provided</span>'}</p></div>`;
+}
+
+/* Assigned doctor block — shown only when an assignment has been confirmed for THIS case */
+function assignedDoctorSection(c) {
+  const rec = window.JanSevaDoctorAssign?.normalizeAssignment(c.assignment)
+    || window.JanSevaDoctorAssign?.getAssignment(c.caseId);
+  if (!rec) return '';
+  const d = rec.doctor;
+  return `
+   <section class="mt-5" id="assignedDoctorSection">
+    <h3 class="font-extrabold text-sm">Assigned Doctor</h3>
+    <div class="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-soft p-4">
+     ${window.JanSevaDoctorAssign.avatar(d, 52)}
+     <div class="min-w-0 flex-1">
+      <p class="font-extrabold leading-tight">${esc(d.name)}</p>
+      <p class="text-xs text-t1 font-semibold">${esc(d.spec)}</p>
+      <p class="text-xs text-ink2">${esc(d.dept)}${d.unit ? ' · ' + esc(d.unit) : ''}</p>
+     </div>
+     <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-ok/15 text-ok shrink-0">${esc(rec.status)}</span>
+    </div>
+   </section>`;
 }
 
 function renderCaseModal(c) {
@@ -153,11 +200,16 @@ function renderCaseModal(c) {
     </div>
    </section>
 
+   ${assignedDoctorSection(c)}
+
    <section class="mt-5">
     <h3 class="font-extrabold text-sm">Emergency Coordination</h3>
+    ${idx === flow.indexOf('Patient Arriving') && c.assignment?.status !== 'Accepted' ? '<p class="mt-2 text-sm text-ink2" role="status">Waiting for doctor confirmation before this case can move Under Care.</p>' : ''}
     <div class="mt-3 flex flex-wrap gap-2">
      ${flow.map((s, i) => {
-        const disabled = i <= idx || i > idx + 1;
+        const disabled = i <= idx || i > idx + 1 ||
+          (s === 'Under Care' && c.assignment?.status !== 'Accepted') ||
+          s === 'Completed';
         return `<button class="rounded-full text-xs font-semibold px-3 py-1.5 ${disabled ? 'border border-line text-ink2 cursor-not-allowed' : 'bg-t1 text-white'}" data-status="${s}" ${disabled ? 'disabled' : ''}>${s}</button>`;
       }).join('')}
     </div>
@@ -167,6 +219,19 @@ function renderCaseModal(c) {
   $('caseModalBody').querySelector('[data-close-case]').addEventListener('click', closeCaseModal);
   $('caseModalBody').querySelectorAll('[data-status]:not([disabled])').forEach(btn => {
     btn.addEventListener('click', async () => {
+      /* Doctor Assigned → open the doctor-selection modal; status changes only after confirmation */
+      if (btn.dataset.status === 'Doctor Assigned') {
+        if (!window.JanSevaDoctorAssign) { toast('Doctor assignment is not available right now.', true); return; }
+        window.JanSevaDoctorAssign.open(c, {
+          onAssigned: updated => {
+            renderCaseModal(updated);
+            icons();
+            refreshIncomingCases();
+          },
+        });
+        return;
+      }
+      /* every other status button: unchanged behaviour */
       try {
         const updated = await window.EmergencyAPI.updateCaseStatus(c.caseId, btn.dataset.status);
         toast(`Case ${c.caseId} status updated to ${btn.dataset.status}.`);
@@ -177,6 +242,7 @@ function renderCaseModal(c) {
       }
     });
   });
+  icons();
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCaseModal(); });

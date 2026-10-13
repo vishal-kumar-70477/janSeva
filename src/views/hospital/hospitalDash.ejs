@@ -45,9 +45,12 @@
 
 <div class="flex-1 min-w-0">
 <!-- HEADER -->
-<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-line">
+<header class="relative z-30 bg-white/90 border-b border-line">
  <div class="flex items-center gap-3 px-4 sm:px-6 h-[68px]">
-  <button onclick="document.getElementById('mmenu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-line"><i data-lucide="menu"></i></button>
+  <button type="button" id="dashboardBackButton" aria-label="Go back" title="Go back" class="p-2 rounded-lg border border-line text-t1 hover:bg-soft">
+   <i class="ri-arrow-go-back-line" aria-hidden="true"></i>
+  </button>
+  <button onclick="document.getElementById('mmenu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-line"><i class="ri-menu-line"></i></button>
   <div class="hidden sm:flex items-center gap-2 bg-soft rounded-full px-4 py-2.5 flex-1 max-w-md text-sm text-ink2">
    <i data-lucide="search" style="width:16px"></i><span>Search patient, case ID, doctor, department...</span><span class="ml-auto text-xs bg-white border border-line rounded px-1.5">Ctrl+K</span>
   </div>
@@ -113,7 +116,15 @@
    <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-ink2"><i data-lucide="truck" style="width:15px" class="text-t1"></i>Ambulance Service</span><span class="font-bold text-ok">Available</span></div>
   </div>
  </div>
-</div>
+ </div>
+
+ <nav class="hospital-mobile-nav" aria-label="Hospital navigation">
+  <button type="button" data-nav="dash" aria-current="page"><i class="ri-dashboard-line" aria-hidden="true"></i><span>Dashboard</span></button>
+  <button type="button" data-nav="cases"><i class="ri-alarm-warning-line" aria-hidden="true"></i><span>Cases</span></button>
+  <button type="button" data-nav="doctors"><i class="ri-user-heart-line" aria-hidden="true"></i><span>Doctors</span></button>
+  <button type="button" data-nav="departments"><i class="ri-building-2-line" aria-hidden="true"></i><span>Departments</span></button>
+  <button type="button" data-menu-toggle aria-expanded="false"><i class="ri-menu-line" aria-hidden="true"></i><span>Menu</span></button>
+ </nav>
 
 <!-- STAT CARDS -->
 <div class="reveal grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -210,5 +221,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js"></script>
 <script src="/js/hospital/hospitalDash.js" defer></script>
 <script src="/js/patient/emergency-api.js" defer></script>
+<script src="/js/hospital/doctor-assignment.js" defer></script>      <!-- NEW -->
 <script src="/js/hospital/hospital-emergency-cases.js" defer></script>
 </body></html>

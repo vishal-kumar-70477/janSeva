@@ -12,8 +12,22 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const e = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
-  const icons = () => { try { if (window.lucide) window.lucide.createIcons(); } catch (_) {} };
-  const ic = n => `<i data-lucide="${n}"></i>`;
+  const EMO = {
+  'menu':'☰','search':'🔍','bell':'🔔','chevron-down':'▾','layout-dashboard':'▦','siren':'🚨',
+  'users':'👥','calendar-days':'📅','calendar':'📅','calendar-clock':'🕒','calendar-check':'✅',
+  'calendar-x':'❌','folder-open':'📂','folder-search':'📂','pill':'💊','user-round':'👤',
+  'user-search':'👤','settings':'⚙️','log-out':'⎋','hospital':'🏥','clock':'🕐','stethoscope':'🩺',
+  'building-2':'🏢','file-clock':'📄','arrow-right':'→','x':'✕','triangle-alert':'⚠️',
+  'search-x':'🔍','plus':'＋','trash-2':'🗑','check-check':'✔','alarm-clock':'⏰','bell-off':'🔕',
+  'pencil':'✏️','camera':'📷','notebook-pen':'📝','inbox':'📥'
+};
+const icons = () => {
+  try { if (window.lucide) { window.lucide.createIcons(); return; } } catch (_) {}
+  $$('i[data-lucide]').forEach(el => {
+    if (!el.textContent) el.textContent = EMO[el.dataset.lucide] || '•';
+  });
+};
+const ic = n => `<i data-lucide="${n}"></i>`;
 
   /* ---------- dates ---------- */
   const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -40,11 +54,11 @@
   }, (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (_) { return {}; } })());
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (_) {} };
   const fmtTime = t => {
-    if (!t) return 'Not set';
-    const [h, m] = t.split(':').map(Number);
-    if (settings.time24) return `${pad(h)}:${pad(m)}`;
-    return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
-  };
+  if (!t || !/^\d{1,2}:\d{2}/.test(t)) return t || 'Not set';
+  const [h, m] = t.split(':').map(Number);
+  if (settings.time24) return `${pad(h)}:${pad(m)}`;
+  return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
+};
   function applySettings() {
     document.body.classList.toggle('dd-compact', !!settings.compact);
     document.body.classList.toggle('dd-reduce', !!settings.reduceMotion);
@@ -62,6 +76,11 @@
   const DEPARTMENTS = ['Cardiology', 'Emergency Medicine', 'Pulmonology', 'Neurology'];
 
   const DOCTOR = JSON.parse(document.body.dataset.doctorProfile);
+  let liveEmergencyCases = [];
+  let liveCasesLoading = true;
+  let liveCasesError = '';
+  const liveCaseDetails = new Map();
+  const liveCaseBusy = new Set();
 
   const PATIENTS = [
     { id: 'PT-10021', name: 'Anita Verma', age: 47, gender: 'Female', blood: 'B+', phone: '+91 90000 10021', condition: 'Coronary artery disease', status: 'Active', lastVisit: addDays(-3),
@@ -145,15 +164,31 @@
   let rxSeq = 4;
 
   const NOTIFS = [
-    { id: 'N1', type: 'case', title: 'New emergency case assigned', message: 'Critical case EC-2026-0412 (chest pain) has been routed to you.', minutes: 6, read: false, ref: 'EC-2026-0412' },
-    { id: 'N2', type: 'case', title: 'Hospital accepted an emergency case', message: 'Lifeline Multispeciality accepted EC-2026-0411.', minutes: 22, read: false, ref: 'EC-2026-0411' },
     { id: 'N3', type: 'appointment', title: 'Appointment scheduled', message: 'Priya Nair booked a follow-up for today at 10:00 AM.', minutes: 80, read: false, ref: 'AP-3001' },
     { id: 'N4', type: 'appointment', title: 'Appointment changed', message: 'Suresh Iyer\'s appointment was moved to a new slot.', minutes: 160, read: true, ref: 'AP-3005' },
     { id: 'N5', type: 'record', title: 'Medical record updated', message: 'A Holter monitoring summary was uploaded for Mohan Das.', minutes: 300, read: false, ref: 'MR-504' },
     { id: 'N6', type: 'reminder', title: 'Follow-up reminder', message: 'Kavita Joshi is due for a heart failure follow-up this week.', minutes: 1000, read: true, ref: 'PT-10073' },
-    { id: 'N7', type: 'duty', title: 'Duty schedule changed', message: 'Your Saturday shift hours were updated by the hospital (demo).', minutes: 2000, read: true, ref: null },
-    { id: 'N8', type: 'case', title: 'Case completed', message: 'EC-2026-0391 was marked completed by the emergency team.', minutes: 380, read: true, ref: 'EC-2026-0391' }
+    { id: 'N7', type: 'duty', title: 'Duty schedule changed', message: 'Your Saturday shift hours were updated by the hospital (demo).', minutes: 2000, read: true, ref: null }
   ];
+  const liveNotificationReads = new Set();
+  function notificationItems() {
+    const live = liveEmergencyCases
+      .filter(c => c.assignment?.status === 'Doctor Assigned')
+      .map(c => {
+        const assignmentTime = c.assignment.assignedAt || c.assignment.assignmentDate;
+        const timestamp = assignmentTime ? new Date(assignmentTime).getTime() : Date.now();
+        return {
+          id: `live-${c.caseId}`,
+          type: 'liveCase',
+          title: 'New Emergency Case Assigned',
+          message: `${c.caseId} · ${c.patientName || 'Not available'}, ${c.age ?? 'Not available'} / ${c.gender || 'Not available'} · ${c.severity || 'Not available'} · Symptoms: ${c.currentSymptoms || 'Not available'} · What happened: ${c.whatHappened || 'Not available'} · Started: ${c.whenDidItStart || 'Not available'} · Condition: ${c.currentCondition || 'Not available'} · ${c.requiredDepartment || 'Not available'} / ${c.requiredSpecialization || 'Not available'} · ${c.selectedHospitalName || 'Not available'} · Assigned: ${c.assignment?.assignedAt || c.assignment?.assignmentDate || 'Not available'}`,
+          minutes: Number.isFinite(timestamp) ? Math.max(0, Math.floor((Date.now() - timestamp) / 60000)) : 0,
+          read: liveNotificationReads.has(c.caseId),
+          ref: c.caseId
+        };
+      });
+    return [...NOTIFS, ...live];
+  }
 
   /* ---------- lookups ---------- */
   const P = id => PATIENTS.find(p => p.id === id);
@@ -170,6 +205,7 @@
      UI STATE
      ========================================================= */
   const state = { page: 'dashboard', navToken: 0, simError: false };
+  const pageHistory = [];
   const ui = {
     emg: { q: '', sev: '', status: '', hospital: '', dept: '' },
     pat: { q: '', f: 'all' },
@@ -231,6 +267,80 @@
     }
   }
 
+  async function doctorEmergencyRequest(path, options = {}) {
+    const response = await fetch(`/janseva/doctor/feature${path}`, {
+      credentials: 'same-origin',
+      ...options,
+      headers: {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...options.headers
+      }
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch (_) {
+      throw new Error('The server returned an unreadable response.');
+    }
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || 'The emergency request could not be completed.');
+    }
+    return result;
+  }
+
+  const doctorEmergencyAPI = {
+    async getCases() {
+      const result = await doctorEmergencyRequest('/emergency-cases');
+      return result.cases || [];
+    },
+    async getCase(caseId) {
+      const result = await doctorEmergencyRequest(`/emergency-cases/${encodeURIComponent(caseId)}`);
+      return result.case;
+    },
+    async getMedicalHistory(caseId) {
+      const result = await doctorEmergencyRequest(`/emergency-cases/${encodeURIComponent(caseId)}/medical-history`);
+      return result.medicalHistory;
+    },
+    getMedicalDocumentUrl(caseId, documentIndex) {
+      return `/janseva/doctor/feature/emergency-cases/${encodeURIComponent(caseId)}/medical-history/${encodeURIComponent(documentIndex)}`;
+    },
+    async confirm(caseId) {
+      return doctorEmergencyRequest(`/emergency-cases/${encodeURIComponent(caseId)}/confirm`, { method: 'PATCH' });
+    },
+    async complete(caseId) {
+      return doctorEmergencyRequest(`/emergency-cases/${encodeURIComponent(caseId)}/complete`, { method: 'PATCH' });
+    }
+  };
+
+  async function refreshLiveEmergencyCases() {
+    if (refreshLiveEmergencyCases.request) return refreshLiveEmergencyCases.request;
+    refreshLiveEmergencyCases.request = (async () => {
+      try {
+        liveEmergencyCases = await doctorEmergencyAPI.getCases();
+        liveCasesError = '';
+      } catch (error) {
+        liveCasesError = error.message || 'Could not load assigned emergency cases.';
+      } finally {
+        liveCasesLoading = false;
+        const modalCaseId = modalStack.length && modalStack[modalStack.length - 1].liveCaseId;
+        if (modalCaseId && liveCaseDetails.has(modalCaseId)) {
+          const summary = liveEmergencyCases.find(item => item.caseId === modalCaseId);
+          const detail = liveCaseDetails.get(modalCaseId);
+          if (summary && detail.case) {
+            detail.case = { ...detail.case, status: summary.status, assignment: summary.assignment };
+          }
+        }
+        if (state.page === 'emergency' || state.page === 'dashboard') renderPage();
+        if (modalCaseId) paintModal();
+      }
+    })();
+    try {
+      await refreshLiveEmergencyCases.request;
+    } finally {
+      refreshLiveEmergencyCases.request = null;
+    }
+  }
+
   /* =========================================================
      MODAL STACK
      ========================================================= */
@@ -269,9 +379,9 @@
      CHROME (sidebar, topbar, badges)
      ========================================================= */
   const counts = () => ({
-    emg: CASES.filter(c => c.status < 2).length,
+    emg: liveEmergencyCases.filter(c => c.status !== 'Completed' && c.assignment?.status !== 'Declined').length,
     appt: APPTS.filter(a => a.date === TODAY && a.status !== 'Cancelled' && a.status !== 'Completed').length,
-    unread: NOTIFS.filter(n => !n.read).length,
+    unread: notificationItems().filter(n => !n.read).length,
     pendingRec: RECORDS.filter(r => !r.reviewed).length
   });
   function updateChrome() {
@@ -282,6 +392,11 @@
       return `<button class="dd-nav-item ${state.page === n.id ? 'active' : ''}" data-act="nav" data-page="${n.id}" title="${e(n.label)}" ${state.page === n.id ? 'aria-current="page"' : ''}>
         ${ic(n.icon)}<span class="lbl">${e(n.label)}</span>${b && b[0] ? `<span class="dd-nav-badge ${b[1]}">${b[0]}</span>` : ''}</button>`;
     }).join('') + `<button class="dd-nav-item logout" data-act="logout" title="Logout">${ic('log-out')}<span class="lbl">Logout</span></button>`;
+    $$('.dd-mobile-nav [data-page]').forEach(button => {
+      const active = button.dataset.page === state.page;
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
     const duty = $('#ddDutyBadge');
     duty.className = 'dd-duty ' + dutyKey(DOCTOR.status);
     duty.textContent = DOCTOR.status;
@@ -294,7 +409,7 @@
   }
 
   function paintNotifDD() {
-    const list = NOTIFS.slice().sort((a, b) => a.minutes - b.minutes).slice(0, 5);
+    const list = notificationItems().slice().sort((a, b) => a.minutes - b.minutes).slice(0, 5);
     $('#ddNotifDD').innerHTML = `<div class="dd-dd-head"><b>Notifications</b><small>${counts().unread} unread</small></div>` +
       list.map(n => `<button class="dd-dd-item" data-act="openNotif" data-id="${n.id}"><b>${n.read ? '' : '● '}${e(n.title)}</b><small>${e(n.message)}</small></button>`).join('') +
       `<button class="dd-dd-item" data-act="nav" data-page="notifications">${ic('arrow-right')}View all notifications</button>`;
@@ -315,6 +430,7 @@
      ========================================================= */
   function navigate(page, opts = {}) {
     if (!PAGES[page]) page = 'dashboard';
+    if (page !== state.page && !opts.fromBack) pageHistory.push(state.page);
     state.page = page;
     state.navToken++;
     const token = state.navToken;
@@ -358,6 +474,20 @@
     return `<div class="dd-list-item"><div><b>${e(p.name)} · ${p.age}${p.gender[0]}</b><small>${e(c.symptom)} · ${ago(Math.round((Date.now() - c.created) / 60000))}</small><div style="margin-top:.35rem">${sevPill(c.severity)} ${caseStatusPill(c.status)}</div></div>
       <button class="dd-btn sm" data-act="viewCase" data-id="${c.id}">View Case</button></div>`;
   }
+  function liveCaseMini(c) {
+    return `<div class="dd-list-item">
+      <div><b>${e(c.caseId)} · ${e(c.patientName || 'Not available')}</b>
+        <small>${e(c.age ?? 'Not available')} / ${e(c.gender || 'Not available')} · ${e(c.severity || 'Not available')} · ${e(c.status || 'Not available')}</small>
+        <small>Symptoms: ${e(c.currentSymptoms || 'Not available')} · What happened: ${e(c.whatHappened || 'Not available')}</small>
+        <small>Started: ${e(c.whenDidItStart || 'Not available')} · Condition: ${e(c.currentCondition || 'Not available')}</small>
+        <small>${e(c.selectedHospitalName || 'Not available')} · ${e(c.requiredDepartment || 'Not available')} / ${e(c.requiredSpecialization || 'Not available')}</small>
+        <small>Assigned: ${e(c.assignment?.assignedAt ? formatLiveDate(c.assignment.assignedAt) : c.assignment?.assignmentDate || 'Not available')}</small>
+        ${c.assignment?.status === 'Doctor Assigned' ? '<small style="color:var(--emergency-dark);font-weight:800">New Emergency Case Assigned</small>' : ''}
+        <div style="margin-top:.35rem">${sevPill(c.severity || 'Serious')} <span class="dd-tag">${e(c.assignment?.status || 'Doctor Assigned')}</span></div>
+      </div>
+      <button class="dd-btn sm danger" data-act="openLiveCase" data-id="${e(c.caseId)}">View Emergency</button>
+    </div>`;
+  }
   function apptMini(a) {
     const p = P(a.patientId);
     return `<div class="dd-list-item"><div><b>${fmtTime(a.time)} — ${e(p.name)}</b><small>${e(a.reason)}</small></div><div class="dd-row">${apptPill(a.status)}<button class="dd-btn ghost sm" data-act="viewAppt" data-id="${a.id}">View</button></div></div>`;
@@ -366,11 +496,12 @@
   function pageDashboard() {
     const c = counts();
     const todays = sortAppts(APPTS.filter(a => a.date === TODAY && a.status !== 'Cancelled'));
-    const incoming = CASES.filter(x => x.status < 4).sort((a, b) => SEV_RANK[a.severity] - SEV_RANK[b.severity] || b.created - a.created).slice(0, 3);
+    const incoming = liveEmergencyCases.filter(item => item.status !== 'Completed' && item.assignment?.status !== 'Declined')
+      .sort((a, b) => (SEV_RANK[a.severity] ?? 1) - (SEV_RANK[b.severity] ?? 1)).slice(0, 3);
     const recent = PATIENTS.slice().sort((a, b) => b.lastVisit.localeCompare(a.lastVisit)).slice(0, 3);
     const upcoming = sortAppts(APPTS.filter(a => a.status === 'Scheduled' && a.date >= TODAY)).slice(0, 4);
-    const notifs = NOTIFS.slice().sort((a, b) => a.minutes - b.minutes).slice(0, 4);
-    const stat = (cls, icon, num, label, page) => `<button class="dd-card dd-stat" data-act="nav" data-page="${page}"><span class="dd-stat-ic ${cls}">${ic(icon)}</span><span><b>${num}</b><span>${label}</span><small>Demo data</small></span></button>`;
+    const notifs = notificationItems().slice().sort((a, b) => a.minutes - b.minutes).slice(0, 4);
+    const stat = (cls, icon, num, label, page) => `<button class="dd-card dd-stat" data-act="nav" data-page="${page}"><span class="dd-stat-ic ${cls}">${ic(icon)}</span><span><b>${num}</b><span>${label}</span><small></small></span></button>`;
     return `<div class="dd-stack">
       <div class="dd-hero"><div>
         <h1>${greeting()}, ${e(DOCTOR.name)}</h1>
@@ -392,7 +523,7 @@
       <div class="dd-grid main-side">
         <div class="dd-stack">
           <div class="dd-card"><div class="dd-card-head"><h2>Incoming Emergency Cases</h2><button class="dd-link" data-act="nav" data-page="emergency">View all</button></div>
-            <div class="dd-list">${incoming.length ? incoming.map(caseMini).join('') : emptyState('No incoming cases', 'New emergencies will appear here.', 'siren')}</div></div>
+            <div class="dd-list">${incoming.length ? incoming.map(liveCaseMini).join('') : liveCasesLoading ? '<p class="dd-meta">Loading assigned emergency cases…</p>' : liveCasesError ? `<p class="dd-error" role="alert">${e(liveCasesError)}</p>` : emptyState('No incoming cases', 'New emergencies assigned to you will appear here.', 'siren')}</div></div>
           <div class="dd-card"><div class="dd-card-head"><h2>Today's Appointments</h2><button class="dd-link" data-act="nav" data-page="appointments">Open appointments</button></div>
             <div class="dd-list">${todays.length ? todays.map(apptMini).join('') : emptyState('Nothing scheduled today', 'Enjoy the quiet.', 'calendar-check')}</div></div>
           <div class="dd-card"><div class="dd-card-head"><h2>Recently Assigned Patients</h2><button class="dd-link" data-act="nav" data-page="patients">My patients</button></div>
@@ -419,36 +550,47 @@
      ========================================================= */
   function emgFiltered() {
     const f = ui.emg, q = f.q.trim().toLowerCase();
-    return CASES.filter(c => {
-      const p = P(c.patientId);
-      return (!q || p.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)) &&
-        (!f.sev || c.severity === f.sev) && (!f.status || STATUS[c.status] === f.status) &&
-        (!f.hospital || c.hospital === f.hospital) && (!f.dept || c.department === f.dept);
-    }).sort((a, b) => SEV_RANK[a.severity] - SEV_RANK[b.severity] || b.created - a.created);
+    return liveEmergencyCases.filter(c => {
+      const hospital = c.selectedHospitalName || c.hospital || '';
+      const department = c.requiredDepartment || c.department || '';
+      return (!q || [c.patientName, c.caseId, c.patient?.patientId, c.currentSymptoms, c.whatHappened].some(value => String(value || '').toLowerCase().includes(q))) &&
+        (!f.sev || c.severity === f.sev) && (!f.status || c.status === f.status) &&
+        (!f.hospital || hospital === f.hospital) && (!f.dept || department === f.dept);
+    }).sort((a, b) => (SEV_RANK[a.severity] ?? 1) - (SEV_RANK[b.severity] ?? 1));
   }
   const opt = (arr, cur, all) => `<option value="">${all}</option>` + arr.map(v => `<option ${v === cur ? 'selected' : ''}>${e(v)}</option>`).join('');
   function pageEmergency() {
     const f = ui.emg;
-    return `${pageHead('Emergency Cases', 'Incoming and active emergencies routed to you.')}
+    const hospitals = [...new Set(liveEmergencyCases.map(c => c.selectedHospitalName).filter(Boolean))].sort();
+    const departments = [...new Set(liveEmergencyCases.map(c => c.requiredDepartment).filter(Boolean))].sort();
+    return `<div class="dd-page-head"><div><h1>Emergency Cases <span class="dd-tag">Live cases</span></h1><p>Cases assigned to your authenticated doctor account.</p></div><div class="dd-row"><button class="dd-btn ghost sm" data-act="refreshEmergencyCases">Refresh cases</button></div></div>
       <div class="dd-filters">
         <input class="dd-input grow" type="search" placeholder="Search patient name, patient ID or case ID" value="${e(f.q)}" data-filter="emg.q" aria-label="Search cases">
         <select class="dd-select" data-filter="emg.sev" aria-label="Severity">${opt(['Critical', 'Serious', 'Stable'], f.sev, 'All severities')}</select>
         <select class="dd-select" data-filter="emg.status" aria-label="Case status">${opt(STATUS, f.status, 'All statuses')}</select>
-        <select class="dd-select" data-filter="emg.hospital" aria-label="Hospital">${opt(HOSPITALS, f.hospital, 'All hospitals')}</select>
-        <select class="dd-select" data-filter="emg.dept" aria-label="Department">${opt(DEPARTMENTS, f.dept, 'All departments')}</select>
+        <select class="dd-select" data-filter="emg.hospital" aria-label="Hospital">${opt(hospitals, f.hospital, 'All hospitals')}</select>
+        <select class="dd-select" data-filter="emg.dept" aria-label="Department">${opt(departments, f.dept, 'All departments')}</select>
       </div>
       <div id="emgResults" class="dd-stack"></div>`;
   }
   function emgResults() {
+    if (liveCasesLoading) {
+      $('#emgResults').innerHTML = '<div class="dd-card"><p class="dd-meta">Loading assigned emergency cases…</p></div>';
+      return;
+    }
+    if (liveCasesError) {
+      $('#emgResults').innerHTML = `<div class="dd-card dd-error" role="alert"><b>Emergency cases could not be loaded</b><p>${e(liveCasesError)}</p><button class="dd-btn danger sm" data-act="refreshEmergencyCases">Try again</button></div>`;
+      return;
+    }
     const list = emgFiltered();
     $('#emgResults').innerHTML = list.length ? list.map(c => {
-      const p = P(c.patientId);
-      return `<article class="dd-case ${c.severity}">
-        <div class="dd-case-top"><div class="dd-row">${c.severity === 'Critical' ? '<span class="dd-pulse"></span>' : ''}${sevPill(c.severity)}<span class="dd-tag">${e(c.id)}</span></div><small class="dd-meta">${ic('clock')} ${ago(Math.round((Date.now() - c.created) / 60000))}</small></div>
-        <h3>${e(p.name)} <small class="dd-meta" style="display:inline">· ${p.age} / ${e(p.gender)} · ${e(p.id)}</small></h3>
-        <p class="symptom">${e(c.symptom)}</p><p class="desc">${e(c.description)}</p>
-        <div class="dd-meta"><span>${ic('hospital')}${e(c.hospital)}</span><span>${ic('building-2')}${e(c.department)}</span><span>${ic('stethoscope')}${e(c.spec)}</span></div>
-        <div class="dd-case-foot">${caseStatusPill(c.status)}<button class="dd-btn" data-act="viewCase" data-id="${c.id}">View Case</button></div></article>`;
+      const critical = c.severity === 'Critical';
+      return `<article class="dd-case ${critical ? 'Critical' : c.severity === 'Stable' ? 'Stable' : 'Serious'}">
+        <div class="dd-case-top"><div class="dd-row">${critical ? '<span class="dd-pulse"></span>' : ''}${sevPill(c.severity || 'Serious')}<span class="dd-tag">${e(c.caseId)}</span></div><span class="dd-pill teal">${e(c.status || 'Not available')}</span></div>
+        <h3>${e(c.patientName || 'Not available')} <small class="dd-meta" style="display:inline">· ${e(c.age ?? 'Not available')} / ${e(c.gender || 'Not available')}</small></h3>
+        <p class="symptom">${e(c.currentSymptoms || 'Not available')}</p><p class="desc">${e(c.whatHappened || 'Not available')}</p>
+        <div class="dd-meta"><span>${ic('hospital')}${e(c.selectedHospitalName || 'Not available')}</span><span>${ic('building-2')}${e(c.requiredDepartment || 'Not available')}</span><span>${ic('stethoscope')}${e(c.requiredSpecialization || 'Not available')}</span></div>
+        <div class="dd-case-foot"><span class="dd-tag">${e(c.assignment?.status || 'Doctor Assigned')}</span><button class="dd-btn danger" data-act="openLiveCase" data-id="${e(c.caseId)}">View Emergency</button></div></article>`;
     }).join('') : `<div class="dd-card">${emptyState('No cases match your filters', 'Try clearing a filter or search term.', 'search-x', '<button class="dd-btn ghost sm" data-act="clearEmg">Clear filters</button>')}</div>`;
   }
 
@@ -475,6 +617,214 @@
         };
       }
     };
+  }
+
+  const notAvailable = value => value == null || value === '' ? 'Not available' : value;
+  const liveField = (label, value) => row(label, e(notAvailable(value)));
+  const formatLiveDate = value => {
+    if (!value) return 'Not available';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('en-IN');
+  };
+  function liveHistorySection(detail, patient) {
+    const history = detail.history;
+    if (detail.historyLoading) return '<div class="dd-sec"><h4>Medical history</h4><p class="dd-meta" role="status">Loading authorized patient medical history…</p></div>';
+    if (detail.historyError) return `<div class="dd-sec dd-error" role="alert"><h4>Medical history could not be loaded</h4><p>${e(detail.historyError)}</p><button class="dd-btn ghost sm" data-act="retryLiveHistory" data-id="${e(detail.case.caseId)}">Retry history</button></div>`;
+    if (!history) return '<div class="dd-sec"><h4>Medical history</h4><p class="dd-meta">Not available</p></div>';
+
+    const values = value => Array.isArray(value) ? value.filter(Boolean).join(', ') || 'Not available' : notAvailable(value);
+    const docs = Array.isArray(history.documents) ? history.documents : [];
+    return `<div class="dd-grid c2">
+      <section class="dd-sec"><h4>Medical information</h4><dl class="dd-dl">
+        ${liveField('Blood group', history.bloodGroup || patient?.bloodGroup)}
+        ${liveField('Allergies', history.allergies || patient?.allergies)}
+        ${liveField('Existing conditions', history.existingConditions || patient?.medicalConditions)}
+        ${liveField('Current medications', history.currentMedications || patient?.medications)}
+        ${liveField('Medical history', history.medicalHistory)}
+      </dl></section>
+      <section class="dd-sec"><h4>Previous care</h4><dl class="dd-dl">
+        ${liveField('Previous diagnoses', values(history.previousDiagnoses))}
+        ${liveField('Previous consultations', values(history.previousConsultations))}
+        ${liveField('Relevant prescriptions', values(history.relevantPrescriptions?.map(item => item.title || item.department)))}
+      </dl></section>
+      <section class="dd-sec"><h4>Emergency contact</h4><dl class="dd-dl">
+        ${liveField('Name', history.emergencyContact?.fullName)}
+        ${liveField('Relationship', history.emergencyContact?.relationship)}
+        ${liveField('Phone', history.emergencyContact?.mobNo)}
+      </dl></section>
+      <section class="dd-sec"><h4>Medical documents</h4>
+        ${docs.length ? `<div class="dd-list">${docs.map(doc => `<div class="dd-list-item"><div><b>${e(notAvailable(doc.title))}</b><small>${e(notAvailable(doc.hospitalName))} · ${e(notAvailable(doc.hospitalLocation))} · ${e(notAvailable(doc.department))} · ${e(notAvailable(doc.doctor))}${doc.year ? ` · ${e(doc.year)}` : ''}</small><small>${e(notAvailable(doc.fileName))}${doc.uploadedAt ? ` · Uploaded ${e(formatLiveDate(doc.uploadedAt))}` : ''}</small></div>${doc.hasDocument ? `<a class="dd-btn ghost sm" href="${e(doctorEmergencyAPI.getMedicalDocumentUrl(detail.case.caseId, doc.documentIndex))}" target="_blank" rel="noopener noreferrer">View PDF</a>` : '<span class="dd-meta">No document uploaded</span>'}</div>`).join('')}</div>` : '<p class="dd-meta">No document uploaded.</p>'}
+        <p class="dd-meta" style="margin-top:.6rem">PDF access is restricted to the doctor assigned to this case.</p>
+      </section>
+    </div>`;
+  }
+
+  function liveCaseModal(caseId) {
+    return {
+      liveCaseId: caseId,
+      render: () => {
+        const detail = liveCaseDetails.get(caseId);
+        if (!detail || detail.loading) {
+          return { title: `Emergency Case ${caseId}`, size: 'md', body: '<p class="dd-meta" role="status">Loading assigned case details…</p>' };
+        }
+        if (detail.error) {
+          return {
+            title: `Emergency Case ${caseId}`,
+            size: 'md',
+            body: `<div class="dd-error" role="alert"><b>Could not load this assigned case</b><p>${e(detail.error)}</p><button class="dd-btn danger sm" data-act="retryLiveCase" data-id="${e(caseId)}">Try again</button></div>`
+          };
+        }
+        const c = detail.case;
+        const patient = c.patient || {};
+        const assignment = c.assignment || {};
+        const accepted = assignment.status === 'Accepted';
+        const awaitingConfirmation = !assignment.status || assignment.status === 'Doctor Assigned';
+        const canConfirm = awaitingConfirmation && !['Under Care', 'Completed'].includes(c.status) &&
+          !detail.historyLoading && !detail.historyError && !!detail.history;
+        const canComplete = accepted && c.status === 'Under Care';
+        const busy = liveCaseBusy.has(caseId);
+        const stateMessage = c.status === 'Under Care' && !accepted
+          ? 'Waiting for doctor confirmation. The hospital cannot move this case Under Care yet.'
+          : '';
+        return {
+          title: `Emergency Case ${caseId}`,
+          body: `<div class="dd-case ${c.severity === 'Critical' ? 'Critical' : c.severity === 'Stable' ? 'Stable' : 'Serious'}">
+              <div class="dd-case-top"><div class="dd-row">${c.severity === 'Critical' ? '<span class="dd-pulse"></span>' : ''}${sevPill(c.severity || 'Serious')}<span class="dd-tag">${e(c.caseId)}</span></div><span class="dd-pill teal">${e(c.status || 'Not available')}</span></div>
+              <h3>${e(c.patientName || patient.fullName || 'Not available')} <small class="dd-meta" style="display:inline">· ${e(c.age ?? patient.age ?? 'Not available')} / ${e(c.gender || patient.gender || 'Not available')}</small></h3>
+              ${stateMessage ? `<p class="dd-note" role="status">${e(stateMessage)}</p>` : ''}
+            </div>
+            <div class="dd-grid c2">
+              <section class="dd-sec"><h4>Emergency details</h4><dl class="dd-dl">
+                ${liveField('Case ID', c.caseId)}
+                ${liveField('Severity', c.severity)}
+                ${liveField('Current symptoms', c.currentSymptoms)}
+                ${liveField('What happened', c.whatHappened)}
+                ${liveField('When symptoms started', c.whenDidItStart)}
+                ${liveField('Current condition', c.currentCondition)}
+              </dl></section>
+              <section class="dd-sec"><h4>Assignment details</h4><dl class="dd-dl">
+                ${liveField('Required department', c.requiredDepartment)}
+                ${liveField('Required specialist', c.requiredSpecialization)}
+                ${liveField('Hospital', c.selectedHospitalName)}
+                ${liveField('Assignment status', assignment.status)}
+                ${liveField('Assignment time', assignment.assignedAt ? formatLiveDate(assignment.assignedAt) : assignment.assignmentDate)}
+                ${liveField('Assignment date', assignment.assignmentDate)}
+              </dl></section>
+            </div>
+            ${liveHistorySection(detail, patient)}
+            <section class="dd-sec"><h4>Emergency attachment</h4><p class="dd-meta">${c.hasEmergencyReport ? 'A report was uploaded. Secure preview is not available.' : 'No document uploaded.'}</p></section>`,
+          footer: `<button class="dd-btn ghost" data-act="closeModal">Close</button>
+            ${awaitingConfirmation && c.status !== 'Completed' ? `<button class="dd-btn danger-ghost" data-act="confirmLiveEmergency" data-id="${e(caseId)}" ${!canConfirm || busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Confirm Emergency'}</button>` : ''}
+            ${canComplete ? `<button class="dd-btn danger" data-act="completeLiveEmergency" data-id="${e(caseId)}" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Complete Case'}</button>` : ''}`
+        };
+      }
+    };
+  }
+
+  function openLiveCase(caseId) {
+    liveCaseDetails.set(caseId, {
+      loading: true, error: '', historyLoading: false, historyError: '', history: null, case: null
+    });
+    openModal(liveCaseModal(caseId));
+    void loadLiveCase(caseId);
+  }
+
+  async function loadLiveCase(caseId) {
+    const detail = liveCaseDetails.get(caseId);
+    if (!detail || detail.loading && detail.case) return;
+    detail.loading = true;
+    detail.error = '';
+    detail.history = null;
+    detail.historyError = '';
+    paintModal();
+    try {
+      detail.case = await doctorEmergencyAPI.getCase(caseId);
+      detail.loading = false;
+      detail.historyLoading = true;
+      paintModal();
+      try {
+        detail.history = await doctorEmergencyAPI.getMedicalHistory(caseId);
+      } catch (error) {
+        detail.historyError = error.message || 'Could not load authorized patient medical history.';
+      } finally {
+        detail.historyLoading = false;
+      }
+    } catch (error) {
+      detail.error = error.message || 'Could not load this assigned emergency case.';
+      detail.loading = false;
+    }
+    if (modalStack.length && modalStack[modalStack.length - 1].liveCaseId === caseId) paintModal();
+  }
+
+  async function retryLiveHistory(caseId) {
+    const detail = liveCaseDetails.get(caseId);
+    if (!detail || !detail.case) return;
+    detail.historyLoading = true;
+    detail.historyError = '';
+    paintModal();
+    try {
+      detail.history = await doctorEmergencyAPI.getMedicalHistory(caseId);
+    } catch (error) {
+      detail.historyError = error.message || 'Could not load authorized patient medical history.';
+    } finally {
+      detail.historyLoading = false;
+      if (modalStack.length && modalStack[modalStack.length - 1].liveCaseId === caseId) paintModal();
+    }
+  }
+
+  function confirmLiveEmergency(caseId) {
+    const detail = liveCaseDetails.get(caseId);
+    if (!detail?.case || !detail.history || detail.historyError || detail.historyLoading) return;
+    const patientName = detail.case.patientName || detail.case.patient?.fullName || 'Not available';
+    confirmModal({
+      title: 'Confirm emergency case?',
+      message: `Confirm that you accept emergency case ${caseId} for ${patientName}?`,
+      confirmLabel: 'Confirm Emergency',
+      onConfirm: () => { void submitLiveEmergencyAction(caseId, 'confirm'); }
+    });
+  }
+
+  function completeLiveEmergency(caseId) {
+    const detail = liveCaseDetails.get(caseId);
+    if (!detail?.case || detail.case.status !== 'Under Care' || detail.case.assignment?.status !== 'Accepted') return;
+    const patientName = detail.case.patientName || detail.case.patient?.fullName || 'Not available';
+    confirmModal({
+      title: 'Complete emergency case?',
+      message: `Confirm that care is complete for case ${caseId}, patient ${patientName}?`,
+      confirmLabel: 'Complete Case',
+      danger: true,
+      onConfirm: () => { void submitLiveEmergencyAction(caseId, 'complete'); }
+    });
+  }
+
+  async function submitLiveEmergencyAction(caseId, action) {
+    if (liveCaseBusy.has(caseId)) return;
+    liveCaseBusy.add(caseId);
+    paintModal();
+    try {
+      const result = action === 'confirm'
+        ? await doctorEmergencyAPI.confirm(caseId)
+        : await doctorEmergencyAPI.complete(caseId);
+      const detail = liveCaseDetails.get(caseId);
+      if (detail && result.assignment) {
+        detail.case = {
+          ...detail.case,
+          ...(result.case && result.case.status ? { status: result.case.status } : {}),
+          assignment: result.assignment
+        };
+      }
+      toast(result.message || (action === 'confirm' ? 'Emergency case confirmed.' : 'Emergency case completed.'), 'success');
+      await refreshLiveEmergencyCases();
+      await loadLiveCase(caseId);
+      window.dispatchEvent(new CustomEvent('janseva:cases-changed'));
+    } catch (error) {
+      toast(error.message || 'The emergency update failed.', 'error');
+      const detail = liveCaseDetails.get(caseId);
+      if (detail && modalStack.length && modalStack[modalStack.length - 1].liveCaseId === caseId) paintModal();
+    } finally {
+      liveCaseBusy.delete(caseId);
+      if (modalStack.length && modalStack[modalStack.length - 1].liveCaseId === caseId) paintModal();
+    }
   }
 
   /* =========================================================
@@ -783,15 +1133,15 @@
   /* =========================================================
      PAGE: NOTIFICATIONS
      ========================================================= */
-  const NOTIF_ICON = { case: 'siren', appointment: 'calendar-days', record: 'folder-open', reminder: 'alarm-clock', duty: 'calendar-clock' };
+  const NOTIF_ICON = { case: 'siren', liveCase: 'siren', appointment: 'calendar-days', record: 'folder-open', reminder: 'alarm-clock', duty: 'calendar-clock' };
   function pageNotifications() {
     const f = ui.notif.f, unread = counts().unread;
-    return `${pageHead('Notifications', `${unread} unread`, `<button class="dd-btn ghost" data-act="markAllRead" ${unread ? '' : 'disabled'}>${ic('check-check')}Mark All as Read</button>`)}
+    return `<div class="dd-page-head"><div><h1>Notifications <span class="dd-tag">Emergency alerts live</span></h1><p>${unread} unread · Other dashboard notifications are demo data.</p></div><div class="dd-row"><button class="dd-btn ghost" data-act="markAllRead" ${unread ? '' : 'disabled'}>${ic('check-check')}Mark All as Read</button></div></div>
       <div class="dd-tabs"><button class="${f === 'all' ? 'active' : ''}" data-act="setFilter" data-grp="notif" data-key="f" data-val="all">All</button><button class="${f === 'unread' ? 'active' : ''}" data-act="setFilter" data-grp="notif" data-key="f" data-val="unread">Unread<span class="cnt">${unread}</span></button></div><div id="notifResults"></div>`;
   }
   function notifResults() {
-    const list = NOTIFS.filter(n => ui.notif.f === 'all' || !n.read).sort((a, b) => a.minutes - b.minutes);
-    $('#notifResults').innerHTML = list.length ? `<div class="dd-list">${list.map(n => `<div class="dd-list-item ${n.read ? '' : 'unread'}"><div style="display:flex;gap:.8rem;align-items:flex-start"><span class="dd-stat-ic ${n.type === 'case' ? 'red' : ''}" style="width:40px;height:40px">${ic(NOTIF_ICON[n.type])}</span><div><b>${e(n.title)} ${n.read ? '' : '<span class="dd-pill teal">Unread</span>'}</b><small>${e(n.message)}</small><small style="display:block">${ago(n.minutes)}</small></div></div>
+    const list = notificationItems().filter(n => ui.notif.f === 'all' || !n.read).sort((a, b) => a.minutes - b.minutes);
+    $('#notifResults').innerHTML = list.length ? `<div class="dd-list">${list.map(n => `<div class="dd-list-item ${n.read ? '' : 'unread'}"><div style="display:flex;gap:.8rem;align-items:flex-start"><span class="dd-stat-ic ${n.type === 'case' || n.type === 'liveCase' ? 'red' : ''}" style="width:40px;height:40px">${ic(NOTIF_ICON[n.type])}</span><div><b>${e(n.title)} ${n.read ? '' : '<span class="dd-pill teal">Unread</span>'}</b><small>${e(n.message)}</small><small style="display:block">${ago(n.minutes)}</small></div></div>
       <div class="dd-actions">${n.ref || n.type === 'duty' ? `<button class="dd-btn sm" data-act="openNotif" data-id="${n.id}">Open</button>` : ''}${n.read ? '' : `<button class="dd-btn ghost sm" data-act="markRead" data-id="${n.id}">Mark as Read</button>`}</div></div>`).join('')}</div>` : `<div class="dd-card">${emptyState("You're all caught up", 'No unread notifications.', 'bell-off')}</div>`;
   }
 
@@ -893,9 +1243,12 @@
      ACTIONS
      ========================================================= */
   function openNotification(id) {
-    const n = NOTIFS.find(x => x.id === id); if (!n) return;
-    n.read = true; closeDropdowns();
-    if (n.type === 'case' && caseById(n.ref)) { openModal(caseModal(n.ref)); }
+    const n = notificationItems().find(x => x.id === id); if (!n) return;
+    if (n.type === 'liveCase') liveNotificationReads.add(n.ref);
+    else n.read = true;
+    closeDropdowns();
+    if (n.type === 'liveCase') { openLiveCase(n.ref); }
+    else if (n.type === 'case' && caseById(n.ref)) { openModal(caseModal(n.ref)); }
     else if (n.type === 'appointment' && apptById(n.ref)) { openModal(apptModal(n.ref)); }
     else if (n.type === 'record' && recById(n.ref)) { openModal(recordModal(n.ref)); }
     else if (n.type === 'reminder' && P(n.ref)) { openModal(patientModal(n.ref)); }
@@ -905,8 +1258,16 @@
 
   const ACT = {
     nav: d => navigate(d.page),
+    back: () => {
+      if (modalStack.length) { closeModal(); return; }
+      const previousPage = pageHistory.pop();
+      if (previousPage) navigate(previousPage, { fromBack: true });
+      else if (state.page !== 'dashboard') navigate('dashboard', { fromBack: true });
+      else window.history.back();
+    },
     chooseDoctorPhoto: () => $('#doctorPhotoInput').click(),
     retry: d => navigate(d.page),
+    refreshEmergencyCases: () => { liveCasesLoading = true; if (state.page === 'emergency' || state.page === 'dashboard') renderPage(); void refreshLiveEmergencyCases(); },
     openNav: () => $('#ddApp').classList.add('nav-open'),
     closeNav: () => $('#ddApp').classList.remove('nav-open'),
     closeModal: () => closeModal(),
@@ -924,6 +1285,11 @@
     clearRec: () => { ui.rec = { q: '', dept: '', type: '', year: '' }; renderPage(); },
 
     viewCase: d => openModal(caseModal(d.id)),
+    openLiveCase: d => openLiveCase(d.id),
+    retryLiveCase: d => { const detail = liveCaseDetails.get(d.id); if (detail) detail.loading = false; void loadLiveCase(d.id); },
+    retryLiveHistory: d => { void retryLiveHistory(d.id); },
+    confirmLiveEmergency: d => confirmLiveEmergency(d.id),
+    completeLiveEmergency: d => completeLiveEmergency(d.id),
     setCaseStatus: d => { const c = caseById(d.id); c.status = +d.i; repaint(); toast(`Status set to "${STATUS[c.status]}" (demo only — not saved).`, 'success'); },
     advanceCase: d => { const c = caseById(d.id); if (c.status < 6) { c.status++; repaint(); toast(`Status advanced to "${STATUS[c.status]}" (demo only — not saved).`, 'success'); } },
     viewPatient: d => { const def = patientModal(d.id); if (modalStack.length && modalStack[modalStack.length - 1].isPatient) closeModal(); def.isPatient = true; openModal(def); },
@@ -971,8 +1337,19 @@
     },
     resetAvail: () => { tmpAvail = { days: DOCTOR.days.slice(), start: DOCTOR.workStart, end: DOCTOR.workEnd, emergency: DOCTOR.emergency }; renderPage(); },
 
-    markRead: d => { NOTIFS.find(n => n.id === d.id).read = true; renderPage(); },
-    markAllRead: () => { NOTIFS.forEach(n => n.read = true); renderPage(); toast('All notifications marked as read.', 'success'); },
+    markRead: d => {
+      const n = notificationItems().find(item => item.id === d.id);
+      if (!n) return;
+      if (n.type === 'liveCase') liveNotificationReads.add(n.ref);
+      else n.read = true;
+      renderPage();
+    },
+    markAllRead: () => {
+      NOTIFS.forEach(n => n.read = true);
+      liveEmergencyCases.forEach(c => liveNotificationReads.add(c.caseId));
+      renderPage();
+      toast('All notifications marked as read.', 'success');
+    },
     openNotif: d => openNotification(d.id),
 
     editProfile: () => openModal(profileModal()),
@@ -1079,4 +1456,6 @@
   applySettings();
   const startPage = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
   navigate(startPage);
+  void refreshLiveEmergencyCases();
+  window.setInterval(() => { void refreshLiveEmergencyCases(); }, 5000);
 })();
