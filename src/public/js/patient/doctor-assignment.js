@@ -136,7 +136,7 @@ function ensureModal() {
   const el = document.createElement('div');
   el.id = 'doctorModal';
   el.className = 'hidden fixed inset-0 z-[60] bg-ink/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto';
-  el.innerHTML = `<div class="max-w-3xl mx-auto my-4 sm:my-8 bg-white rounded-3xl border border-line p-5 sm:p-7 relative" id="doctorModalBody"></div>`;
+  el.innerHTML = `<div class="w-full max-w-3xl min-w-0 mx-auto my-4 sm:my-8 bg-white rounded-3xl border border-line p-5 sm:p-7 relative" id="doctorModalBody"></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target.id === 'doctorModal') closeSelector(); });
   document.addEventListener('keydown', e => {
@@ -215,21 +215,21 @@ function render() {
   const specs = [...new Map(S.doctors.map(d => [norm(d.spec), d.spec])).entries()];
   const list = S.loading ? [] : visibleDoctors();
   const chosen = S.doctors.find(d => d.id === S.selectedId);
-  const F = 'rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:outline-none focus:border-t1';
+  const F = 'block w-full min-w-0 max-w-full rounded-xl border border-line bg-soft px-3 py-2 text-sm focus:outline-none focus:border-t1';
 
   $('doctorModalBody').innerHTML = `
   <button type="button" data-dm-close aria-label="Close" class="absolute top-5 right-5 text-ink2"><i data-lucide="x"></i></button>
   <button type="button" data-dm-close class="text-xs text-t1 font-semibold flex items-center gap-1"><i data-lucide="arrow-left" style="width:14px"></i>Back to case details</button>
   <h2 class="text-xl font-extrabold mt-3">Assign Doctor</h2>
 
-  <div class="mt-3 grid sm:grid-cols-4 gap-3 rounded-2xl bg-soft border border-line p-4 text-xs">
-    <div><p class="text-ink2">Case ID</p><p class="font-bold break-all">${esc(c.caseId)}</p></div>
-    <div><p class="text-ink2">Patient</p><p class="font-bold">${esc(c.patientName)}</p></div>
-    <div><p class="text-ink2">Required department</p><p class="font-bold">${esc(c.requiredDepartment || 'Not specified')}</p></div>
-    <div><p class="text-ink2">Required specialist</p><p class="font-bold">${esc(c.requiredSpecialization || 'Not specified')}</p></div>
+  <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl bg-soft border border-line p-4 text-xs">
+    <div class="min-w-0"><p class="text-ink2">Case ID</p><p class="font-bold break-all">${esc(c.caseId)}</p></div>
+    <div class="min-w-0"><p class="text-ink2">Patient</p><p class="font-bold break-words">${esc(c.patientName)}</p></div>
+    <div class="min-w-0"><p class="text-ink2">Required department</p><p class="font-bold break-words">${esc(c.requiredDepartment || 'Not specified')}</p></div>
+    <div class="min-w-0"><p class="text-ink2">Required specialist</p><p class="font-bold break-words">${esc(c.requiredSpecialization || 'Not specified')}</p></div>
   </div>
 
-  <div class="mt-4 grid sm:grid-cols-2 gap-3">
+  <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
     <input id="dmSearch" type="text" value="${esc(S.q)}" placeholder="Search doctor name…" class="${F} sm:col-span-2">
     <select id="dmDept" class="${F}">
       <option value="required" ${S.dept === 'required' ? 'selected' : ''}>Required department${c.requiredDepartment ? ' (' + esc(c.requiredDepartment) + ')' : ''}</option>
@@ -247,7 +247,7 @@ function render() {
     </select>
   </div>
 
-  <div class="mt-4 grid sm:grid-cols-2 gap-3" id="dmList" aria-live="polite">
+  <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0" id="dmList" aria-live="polite">
     ${S.loading ? '<p class="col-span-full text-center text-sm text-ink2 py-10">Loading doctors…</p>'
       : S.error ? `<p class="col-span-full text-center text-sm text-emerg py-10">${esc(S.error)}</p>`
       : list.length ? list.map(doctorCard).join('')
