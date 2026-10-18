@@ -81,6 +81,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
   let liveCasesError = '';
   const liveCaseDetails = new Map();
   const liveCaseBusy = new Set();
+  const knownLiveCaseStatuses = new Map();
 
   const PATIENTS = [
     { id: 'PT-10021', name: 'Anita Verma', age: 47, gender: 'Female', blood: 'B+', phone: '+91 90000 10021', condition: 'Coronary artery disease', status: 'Active', lastVisit: addDays(-3),
@@ -317,6 +318,13 @@ const ic = n => `<i data-lucide="${n}"></i>`;
     refreshLiveEmergencyCases.request = (async () => {
       try {
         liveEmergencyCases = await doctorEmergencyAPI.getCases();
+        liveEmergencyCases.forEach(item => {
+          const previousStatus = knownLiveCaseStatuses.get(item.caseId);
+          if (previousStatus && previousStatus !== item.status && item.status !== 'Completed') {
+            toast(`Case ${item.caseId} status updated to ${item.status}.`, 'success');
+          }
+          knownLiveCaseStatuses.set(item.caseId, item.status);
+        });
         liveCasesError = '';
       } catch (error) {
         liveCasesError = error.message || 'Could not load assigned emergency cases.';
@@ -327,7 +335,12 @@ const ic = n => `<i data-lucide="${n}"></i>`;
           const summary = liveEmergencyCases.find(item => item.caseId === modalCaseId);
           const detail = liveCaseDetails.get(modalCaseId);
           if (summary && detail.case) {
-            detail.case = { ...detail.case, status: summary.status, assignment: summary.assignment };
+            detail.case = {
+              ...detail.case,
+              status: summary.status,
+              assignment: summary.assignment,
+              patientArrivedAt: summary.patientArrivedAt
+            };
           }
         }
         if (state.page === 'emergency' || state.page === 'dashboard') renderPage();
@@ -475,6 +488,9 @@ const ic = n => `<i data-lucide="${n}"></i>`;
       <button class="dd-btn sm" data-act="viewCase" data-id="${c.id}">View Case</button></div>`;
   }
   function liveCaseMini(c) {
+    const assignmentStatus = c.assignment?.status === 'Accepted'
+      ? 'Doctor Confirmed'
+      : c.assignment?.status || 'Doctor Assigned';
     return `<div class="dd-list-item">
       <div><b>${e(c.caseId)} · ${e(c.patientName || 'Not available')}</b>
         <small>${e(c.age ?? 'Not available')} / ${e(c.gender || 'Not available')} · ${e(c.severity || 'Not available')} · ${e(c.status || 'Not available')}</small>
@@ -483,7 +499,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
         <small>${e(c.selectedHospitalName || 'Not available')} · ${e(c.requiredDepartment || 'Not available')} / ${e(c.requiredSpecialization || 'Not available')}</small>
         <small>Assigned: ${e(c.assignment?.assignedAt ? formatLiveDate(c.assignment.assignedAt) : c.assignment?.assignmentDate || 'Not available')}</small>
         ${c.assignment?.status === 'Doctor Assigned' ? '<small style="color:var(--emergency-dark);font-weight:800">New Emergency Case Assigned</small>' : ''}
-        <div style="margin-top:.35rem">${sevPill(c.severity || 'Serious')} <span class="dd-tag">${e(c.assignment?.status || 'Doctor Assigned')}</span></div>
+        <div style="margin-top:.35rem">${sevPill(c.severity || 'Serious')} <span class="dd-tag">${e(assignmentStatus)}</span></div>
       </div>
       <button class="dd-btn sm danger" data-act="openLiveCase" data-id="${e(c.caseId)}">View Emergency</button>
     </div>`;
@@ -620,6 +636,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
   }
 
   const notAvailable = value => value == null || value === '' ? 'Not available' : value;
+  const assignmentStatusLabel = value => value === 'Accepted' ? 'Doctor Confirmed' : notAvailable(value);
   const liveField = (label, value) => row(label, e(notAvailable(value)));
   const formatLiveDate = value => {
     if (!value) return 'Not available';
@@ -701,12 +718,13 @@ const ic = n => `<i data-lucide="${n}"></i>`;
                 ${liveField('What happened', c.whatHappened)}
                 ${liveField('When symptoms started', c.whenDidItStart)}
                 ${liveField('Current condition', c.currentCondition)}
+                ${liveField('Patient arrival confirmed', c.patientArrivedAt ? formatLiveDate(c.patientArrivedAt) : 'Not yet confirmed')}
               </dl></section>
               <section class="dd-sec"><h4>Assignment details</h4><dl class="dd-dl">
                 ${liveField('Required department', c.requiredDepartment)}
                 ${liveField('Required specialist', c.requiredSpecialization)}
                 ${liveField('Hospital', c.selectedHospitalName)}
-                ${liveField('Assignment status', assignment.status)}
+                ${liveField('Assignment status', assignmentStatusLabel(assignment.status))}
                 ${liveField('Assignment time', assignment.assignedAt ? formatLiveDate(assignment.assignedAt) : assignment.assignmentDate)}
                 ${liveField('Assignment date', assignment.assignmentDate)}
               </dl></section>
@@ -714,7 +732,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
             ${liveHistorySection(detail, patient)}
             <section class="dd-sec"><h4>Emergency attachment</h4><p class="dd-meta">${c.hasEmergencyReport ? 'A report was uploaded. Secure preview is not available.' : 'No document uploaded.'}</p></section>`,
           footer: `<button class="dd-btn ghost" data-act="closeModal">Close</button>
-            ${awaitingConfirmation && c.status !== 'Completed' ? `<button class="dd-btn danger-ghost" data-act="confirmLiveEmergency" data-id="${e(caseId)}" ${!canConfirm || busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Confirm Emergency'}</button>` : ''}
+            ${awaitingConfirmation && c.status !== 'Completed' ? `<button class="dd-btn danger-ghost" data-act="confirmLiveEmergency" data-id="${e(caseId)}" ${!canConfirm || busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Confirm Case'}</button>` : ''}
             ${canComplete ? `<button class="dd-btn danger" data-act="completeLiveEmergency" data-id="${e(caseId)}" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Complete Case'}</button>` : ''}`
         };
       }
@@ -777,9 +795,9 @@ const ic = n => `<i data-lucide="${n}"></i>`;
     if (!detail?.case || !detail.history || detail.historyError || detail.historyLoading) return;
     const patientName = detail.case.patientName || detail.case.patient?.fullName || 'Not available';
     confirmModal({
-      title: 'Confirm emergency case?',
+      title: 'Confirm case?',
       message: `Confirm that you accept emergency case ${caseId} for ${patientName}?`,
-      confirmLabel: 'Confirm Emergency',
+      confirmLabel: 'Confirm Case',
       onConfirm: () => { void submitLiveEmergencyAction(caseId, 'confirm'); }
     });
   }

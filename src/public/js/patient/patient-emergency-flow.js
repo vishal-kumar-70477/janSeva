@@ -53,6 +53,7 @@ function ensureStepsMarkup() {
       <p><span class="text-ink2">Started:</span> <span id="emgConfirmOnset" class="font-semibold"></span></p>
       <p class="text-xs text-ink2 mt-1">Your emergency information will be securely sent to the selected hospital.</p>
     </div>
+    <p id="emgSendError" class="hidden mt-3 text-sm font-semibold text-emerg" role="alert"></p>
     <div class="mt-4 flex flex-wrap gap-3">
       <button type="button" id="emgConfirmSend" class="btn rounded-full bg-emerg text-white px-6 py-3 font-bold flex-1">Confirm &amp; Send Emergency</button>
       <button type="button" data-back="2" class="rounded-full border border-line bg-white px-5 py-3 text-sm font-semibold">Change Hospital</button>
@@ -262,6 +263,10 @@ function renderConfirmStep() {
 /* ---------------- Step 4: create the case + send to selected hospital only ---------------- */
 async function confirmAndSend() {
   const btn = $('emgConfirmSend');
+  const errorMessage = $('emgSendError');
+  if (btn.disabled || !draft || !selectedHospital) return;
+  errorMessage.classList.add('hidden');
+  errorMessage.textContent = '';
   btn.disabled = true; btn.textContent = 'Sending…';
   const payload = {
     whatHappened: draft.whatHappened,
@@ -281,7 +286,10 @@ async function confirmAndSend() {
     showDashboardNotice(`Emergency request sent to ${record.selectedHospitalName}.`);
     renderStatusCard(record.caseId);
   } catch (error) {
-    showDashboardNotice(error.message || 'Could not send the emergency request. Please try again.');
+    const message = error.message || 'Could not send the emergency request. Please try again.';
+    errorMessage.textContent = message;
+    errorMessage.classList.remove('hidden');
+    showDashboardNotice(message, true);
   } finally {
     btn.disabled = false;
     btn.textContent = 'Confirm & Send Emergency';
@@ -314,16 +322,20 @@ async function renderStatusCard(caseId) {
       <span class="text-xs font-bold text-t1">${esc(c.selectedHospitalName)}</span>
     </div>
     <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-      ${flow.map((s, i) => `<span class="px-2.5 py-1 rounded-full ${i <= idx ? 'bg-t1 text-white' : 'bg-soft text-ink2'}">${s}</span>`).join('')}
+      ${flow.map((s, i) => `<span class="px-2.5 py-1 rounded-full ${i < idx ? 'bg-t1 text-white' : i === idx ? 'bg-t1 text-white ring-2 ring-t1/30' : 'bg-soft text-ink2'}">${s}</span>`).join('')}
     </div>
-    ${c.assignedDoctorName ? `<p class="text-sm text-ink2 mt-3">Doctor assigned: <span class="font-semibold text-ink">${esc(c.assignedDoctorName)}</span></p>` : ''}
+    ${c.assignment?.doctorDetails?.fullName ? `<p class="text-sm text-ink2 mt-3">Doctor assigned: <span class="font-semibold text-ink">${esc(c.assignment.doctorDetails.fullName)}</span></p>` : ''}
   `;
   icons();
 }
 function statusMessage(c) {
   switch (c.status) {
     case 'Hospital Accepted': return `${c.selectedHospitalName} has accepted your emergency request.`;
+    case 'Doctor Assigned': return 'A doctor has been assigned to your emergency case.';
     case 'Preparing': return `${c.selectedHospitalName} is preparing for your arrival.`;
+    case 'Patient Arriving': return 'Your arrival is being coordinated with the hospital.';
+    case 'Under Care': return 'The hospital has received you and care is in progress.';
+    case 'Completed': return 'The assigned doctor has completed your emergency care.';
     default: return `Your emergency case status: ${c.status}.`;
   }
 }

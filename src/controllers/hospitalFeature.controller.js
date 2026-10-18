@@ -122,10 +122,26 @@ async function assignDoctor(req,res){
         assignment = existingAssignment
             ? await assignModel.findOneAndUpdate(
                 {_id:existingAssignment._id},
-                {$set:assignmentData},
+                {
+                    $set:assignmentData,
+                    $push:{statusHistory:{
+                        status:"Doctor Assigned",
+                        at:new Date(),
+                        actorId:String(req.hospitalId),
+                        actorRole:"hospital"
+                    }}
+                },
                 {new:true}
             )
-            : await assignModel.create(assignmentData);
+            : await assignModel.create({
+                ...assignmentData,
+                statusHistory:[{
+                    status:"Doctor Assigned",
+                    at:new Date(),
+                    actorId:String(req.hospitalId),
+                    actorRole:"hospital"
+                }]
+            });
         assignmentCreated = !existingAssignment;
 
         const doctorEmergencyData = {
@@ -162,13 +178,23 @@ async function assignDoctor(req,res){
                 {
                     $set:doctorEmergencyData,
                     $unset:{acceptedAt:1,declinedAt:1,completedAt:1},
-                    $push:{statusHistory:{status:"Doctor Assigned",at:new Date()}}
+                    $push:{statusHistory:{
+                        status:"Doctor Assigned",
+                        at:new Date(),
+                        actorId:String(req.hospitalId),
+                        actorRole:"hospital"
+                    }}
                 },
                 {new:true}
             )
             : await doctorEmergencyModel.create({
                 ...doctorEmergencyData,
-                statusHistory:[{status:"Doctor Assigned",at:new Date()}]
+                statusHistory:[{
+                    status:"Doctor Assigned",
+                    at:new Date(),
+                    actorId:String(req.hospitalId),
+                    actorRole:"hospital"
+                }]
             });
         doctorEmergencyCreated = !existingDoctorEmergency;
 
@@ -178,7 +204,12 @@ async function assignDoctor(req,res){
             status:"Hospital Accepted"
         },{
             $set:{status:"Doctor Assigned"},
-            $push:{statusHistory:{status:"Doctor Assigned",at:new Date()}}
+            $push:{statusHistory:{
+                status:"Doctor Assigned",
+                at:new Date(),
+                actorId:String(req.hospitalId),
+                actorRole:"hospital"
+            }}
         },{new:true}).select("caseId status statusHistory").lean();
         if(!updatedEmergency){
             await restorePriorAssignment();

@@ -446,8 +446,11 @@ async function getAssignedEmergencies(req,res){
                         status:emergency.status,
                         severity:emergency.severity,
                         selectedHospitalName:emergency.selectedHospitalName,
-                        statusHistory:emergency.statusHistory || []
+                        statusHistory:emergency.statusHistory || [],
+                        patientArrivedAt:emergency.patientArrivedAt || null,
+                        patientReceivedAt:emergency.patientReceivedAt || null
                     } : null,
+                    patientArrivedAt:emergency?.patientArrivedAt || null,
                     patient: patient ? {
                         patientId: patient.patientId,
                         fullName: patient.fullName,
@@ -509,6 +512,8 @@ async function getAssignedEmergencyCase(req,res){
                 status:emergency.status,
                 hasEmergencyReport:Boolean(emergency.reportPdfUrl),
                 statusHistory:emergency.statusHistory || [],
+                patientArrivedAt:emergency.patientArrivedAt || null,
+                patientReceivedAt:emergency.patientReceivedAt || null,
                 patient: patient ? {
                     patientId:patient.patientId,
                     fullName:patient.fullName,
@@ -563,17 +568,34 @@ async function confirmEmergencyAssignment(req,res){
                     acceptedAt:confirmedAt,
                     declinedAt:null
                 },
-                $push:{statusHistory:{status:"Accepted",at:confirmedAt}}
+                $push:{statusHistory:{
+                    status:"Accepted",
+                    at:confirmedAt,
+                    actorId:String(req.user.id),
+                    actorRole:"doctor"
+                }}
             },
             {new:true}
         ).lean();
         if(!updatedAssignment){
             return res.status(409).json({success:false,message:"This assignment has already changed; refresh the case."});
         }
-        await assignModel.updateOne(
-            {caseId,doctorId:req.user.id},
-            {$set:{status:"Accepted",acceptedAt:confirmedAt,confirmedAt,declinedAt:null}}
-        );
+        try{
+            await assignModel.updateOne(
+                {caseId,doctorId:req.user.id},
+                {
+                    $set:{status:"Accepted",acceptedAt:confirmedAt,confirmedAt,declinedAt:null},
+                    $push:{statusHistory:{
+                        status:"Accepted",
+                        at:confirmedAt,
+                        actorId:String(req.user.id),
+                        actorRole:"doctor"
+                    }}
+                }
+            );
+        }catch(syncError){
+            console.error("Could not synchronize the legacy emergency assignment after confirmation:",syncError);
+        }
 
         return res.status(200).json({
             success:true,
@@ -603,23 +625,43 @@ async function declineEmergencyAssignment(req,res){
         if(assignment.status === "Completed"){
             return res.status(409).json({success:false,message:"A completed case cannot be declined"});
         }
+        if(assignment.status !== "Doctor Assigned"){
+            return res.status(409).json({success:false,message:"Only an unconfirmed assignment can be declined"});
+        }
 
         const declinedAt = new Date();
         const updatedAssignment = await doctorEmergencyModel.findOneAndUpdate(
             {caseId, doctorId:req.user.id},
             {
                 $set:{status:"Declined",declinedAt,acceptedAt:assignment.acceptedAt || null},
-                $push:{statusHistory:{status:"Declined",at:declinedAt}}
+                $push:{statusHistory:{
+                    status:"Declined",
+                    at:declinedAt,
+                    actorId:String(req.user.id),
+                    actorRole:"doctor"
+                }}
             },
             {new:true}
         ).lean();
         if(!updatedAssignment){
             return res.status(409).json({success:false,message:"This assignment has already changed; refresh the case."});
         }
-        await assignModel.updateOne(
-            {caseId,doctorId:req.user.id},
-            {$set:{status:"Declined",declinedAt:updatedAssignment.declinedAt,acceptedAt:assignment.acceptedAt || null}}
-        );
+        try{
+            await assignModel.updateOne(
+                {caseId,doctorId:req.user.id},
+                {
+                    $set:{status:"Declined",declinedAt:updatedAssignment.declinedAt,acceptedAt:assignment.acceptedAt || null},
+                    $push:{statusHistory:{
+                        status:"Declined",
+                        at:declinedAt,
+                        actorId:String(req.user.id),
+                        actorRole:"doctor"
+                    }}
+                }
+            );
+        }catch(syncError){
+            console.error("Could not synchronize the legacy emergency assignment after decline:",syncError);
+        }
 
         return res.status(200).json({
             success:true,
@@ -662,23 +704,19 @@ async function completeEmergencyCase(req,res){
             {caseId,doctorId:req.user.id,status:"Accepted"},
             {
                 $set:{status:"Completed",completedAt},
-                $push:{statusHistory:{status:"Completed",at:completedAt}}
+                $push:{statusHistory:{
+                    status:"Completed",
+                    at:completedAt,
+                    actorId:String(req.user.id),
+                    actorRole:"doctor"
+                }}
             },
             {new:true}
         ).lean();
         if(!completedDoctorEmergency){
             return res.status(409).json({success:false,message:"The doctor emergency assignment changed while completing"});
         }
-        const updatedEmergency = await emergencyModel.findOneAndUpdate(
-            {caseId,status:"Under Care"},
-            {
-                $set:{status:"Completed"},
-                $unset:{activePatientId:1},
-                $push:{statusHistory:{status:"Completed",at:completedAt}}
-            },
-            {new:true}
-        ).lean();
-        if(!updatedEmergency){
+        const restoreAcceptedAssignment = async ()=>{
             await doctorEmergencyModel.updateOne(
                 {caseId,doctorId:req.user.id,status:"Completed",completedAt},
                 {
@@ -687,12 +725,51 @@ async function completeEmergencyCase(req,res){
                     $pull:{statusHistory:{status:"Completed",at:completedAt}}
                 }
             );
+        };
+        let updatedEmergency;
+        try{
+            updatedEmergency = await emergencyModel.findOneAndUpdate(
+                {caseId,status:"Under Care"},
+                {
+                    $set:{status:"Completed"},
+                    $unset:{activePatientId:1},
+                    $push:{statusHistory:{
+                        status:"Completed",
+                        at:completedAt,
+                        actorId:String(req.user.id),
+                        actorRole:"doctor"
+                    }}
+                },
+                {new:true}
+            ).lean();
+        }catch(error){
+            try{
+                await restoreAcceptedAssignment();
+            }catch(rollbackError){
+                console.error("Could not roll back the emergency assignment after completion failed:",rollbackError);
+            }
+            throw error;
+        }
+        if(!updatedEmergency){
+            await restoreAcceptedAssignment();
             return res.status(409).json({success:false,message:"The emergency case state changed while completing"});
         }
-        await assignModel.updateOne(
-            {caseId, doctorId:req.user.id},
-            {$set:{status:"Completed", completedAt}}
-        );
+        try{
+            await assignModel.updateOne(
+                {caseId, doctorId:req.user.id},
+                {
+                    $set:{status:"Completed", completedAt},
+                    $push:{statusHistory:{
+                        status:"Completed",
+                        at:completedAt,
+                        actorId:String(req.user.id),
+                        actorRole:"doctor"
+                    }}
+                }
+            );
+        }catch(syncError){
+            console.error("Could not synchronize the legacy emergency assignment after completion:",syncError);
+        }
 
         return res.status(200).json({
             success:true,

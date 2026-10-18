@@ -55,7 +55,17 @@ const assignSchema = new mongoose.Schema({
     completedAt:{
         type:Date,
         default:null
-    }
+    },
+    statusHistory:[{
+        status:{
+            type:String,
+            enum:["Doctor Assigned","Accepted","Declined","Completed"],
+            required:true
+        },
+        at:{type:Date,default:Date.now},
+        actorId:String,
+        actorRole:String
+    }]
 },{
     timestamps:true
 });

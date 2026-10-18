@@ -83,7 +83,9 @@ const doctorEmergencySchema = new mongoose.Schema({
         at:{
             type:Date,
             default:Date.now
-        }
+        },
+        actorId:String,
+        actorRole:String
     }]
 },{
     timestamps:true,

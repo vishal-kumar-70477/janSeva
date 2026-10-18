@@ -64,6 +64,7 @@ function normalizeAssignment(record) {
     status: record.status || 'Doctor Assigned',
     date: record.date || record.assignmentDate || '',
     assignedAt: record.assignedAt || record.createdAt || '',
+    confirmedAt: record.confirmedAt || record.acceptedAt || null,
     doctor: {
       id: d.id || record.doctorId || d._id || '',
       name: d.name || d.fullName || '',
@@ -330,7 +331,8 @@ async function renderPatientCard() {
   let host = $('assignedDoctorCard');
   if (!rec) { host?.remove(); lastCardKey = ''; return; }
 
-  const key = rec.caseId + rec.doctor.id + (active.selectedHospitalName || '');
+  const key = rec.caseId + rec.doctor.id + (active.selectedHospitalName || '') +
+    (active.status || '') + (rec.status || '');
   if (host && key === lastCardKey) return;
   lastCardKey = key;
   if (!host) {
@@ -344,7 +346,7 @@ async function renderPatientCard() {
   host.innerHTML = `
     <div class="flex items-center justify-between flex-wrap gap-2">
       <h3 class="font-extrabold flex items-center gap-2"><i data-lucide="user-round-check" class="text-t1" style="width:17px"></i>Assigned Doctor</h3>
-      <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-ok/15 text-ok">${esc(rec.status)}</span>
+      <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-ok/15 text-ok">${esc(rec.status === 'Accepted' ? 'Doctor Confirmed' : rec.status)}</span>
     </div>
     <div class="mt-4 flex items-center gap-4">
       ${avatar(d, 64)}

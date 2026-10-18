@@ -125,7 +125,51 @@ const emergencySchema = new mongoose.Schema({
         at:{
             type:Date,
             default:Date.now
-        }
+        },
+        actorId:String,
+        actorRole:String
+    }],
+    isArchived:{
+        type:Boolean,
+        default:false,
+        index:true
+    },
+    archivedAt:{
+        type:Date,
+        default:null
+    },
+    archivedBy:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Hospital",
+        default:null
+    },
+    patientReceivedAt:{
+        type:Date,
+        default:null
+    },
+    patientReceivedBy:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Hospital",
+        default:null
+    },
+    patientArrivedAt:{
+        type:Date,
+        default:null
+    },
+    patientArrivedBy:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Hospital",
+        default:null
+    },
+    arrivalHistory:[{
+        at:{type:Date,default:Date.now},
+        actorId:String,
+        actorRole:String
+    }],
+    archiveHistory:[{
+        at:{type:Date,default:Date.now},
+        actorId:String,
+        actorRole:String
     }]
 },{
     timestamps:true

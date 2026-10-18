@@ -59,8 +59,23 @@
         'selectedHospitalId',
       ].forEach(key => form.append(key, payload[key] || ''));
       if (payload.reportFile) form.append('reportPdf', payload.reportFile);
-      const result = await request(`${patientBase}/createEmergency`, { method: 'POST', body: form });
-      return result.emergency;
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 30000);
+      try {
+        const result = await request(`${patientBase}/createEmergency`, {
+          method: 'POST',
+          body: form,
+          signal: controller.signal,
+        });
+        return result.emergency;
+      } catch (error) {
+        if (controller.signal.aborted) {
+          throw new Error('The request timed out. Refresh your emergency status before trying again.');
+        }
+        throw error;
+      } finally {
+        window.clearTimeout(timeout);
+      }
     },
 
     async getCase(caseId) {
@@ -80,8 +95,9 @@
       return result.emergency;
     },
 
-    async getHospitalCases() {
-      const result = await request(`${hospitalBase}/cases`);
+    async getHospitalCases(options = {}) {
+      const query = options.archived ? '?archived=true' : '';
+      const result = await request(`${hospitalBase}/cases${query}`);
       return result.cases;
     },
 
@@ -94,6 +110,24 @@
       const result = await request(
         `${hospitalBase}/cases/${encodeURIComponent(caseId)}/status`,
         jsonOptions('PATCH', { status })
+      );
+      window.dispatchEvent(new CustomEvent('janseva:cases-changed'));
+      return result.case;
+    },
+
+    async markPatientArrived(caseId) {
+      const result = await request(
+        `${hospitalBase}/cases/${encodeURIComponent(caseId)}/arrival`,
+        { method: 'PATCH' }
+      );
+      window.dispatchEvent(new CustomEvent('janseva:cases-changed'));
+      return result.case;
+    },
+
+    async archiveCase(caseId) {
+      const result = await request(
+        `${hospitalBase}/cases/${encodeURIComponent(caseId)}/archive`,
+        { method: 'PATCH' }
       );
       window.dispatchEvent(new CustomEvent('janseva:cases-changed'));
       return result.case;

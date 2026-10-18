@@ -59,15 +59,25 @@ async function registerHospital(req,res){
 
     });
 
-    const {accessToken,refreshToken} = await createAuthSession(hospital,"hospital");
+    const refreshToken = jwt.sign({
+    id:hospital._id,
+    role:"hospital"
+},config.JWT_SECRET_KEY,{
+    expiresIn:"7d"
+});
 
-    setRefreshTokenCookie(res,refreshToken);
+resizeBy.cookie("refreshToken",refreshToken,{
+    httpOnly:true,
+    secure:true,
+    sameSite:"Strict",
+    maxAge:7*24*60*60*1000
+});
 
     return res.status(201).json({
         success:true,
         message:"Hospital Registered Successfully",
         hospitalId,
-        accessToken
+        
 
     });
 

@@ -432,9 +432,9 @@ async function getActiveEmergency(req,res){
             return res.json({success:true,emergency:null});
         }
         const assignment = await doctorEmergencyModel.findOne({caseId:emergency.caseId})
-            .select("caseId doctorId doctorDetails assignmentDate createdAt status acceptedAt declinedAt completedAt").lean()
+            .select("caseId doctorId doctorDetails assignmentDate createdAt status acceptedAt confirmedAt declinedAt completedAt").lean()
             || await assignModel.findOne({caseId:emergency.caseId})
-                .select("caseId doctorId doctorDetails assignmentDate createdAt status acceptedAt declinedAt completedAt").lean();
+                .select("caseId doctorId doctorDetails assignmentDate createdAt status acceptedAt confirmedAt declinedAt completedAt").lean();
         return res.json({
             success:true,
             emergency:{
@@ -445,7 +445,10 @@ async function getActiveEmergency(req,res){
                     doctorDetails:assignment.doctorDetails,
                     assignmentDate:assignment.assignmentDate,
                     status:assignment.status || "Doctor Assigned",
-                    assignedAt:assignment.createdAt
+                    assignedAt:assignment.createdAt,
+                    confirmedAt:assignment.confirmedAt || assignment.acceptedAt || null,
+                    acceptedAt:assignment.acceptedAt || null,
+                    completedAt:assignment.completedAt || null
                 } : null
             }
         });
