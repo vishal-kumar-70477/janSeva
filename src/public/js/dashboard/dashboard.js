@@ -246,54 +246,95 @@ function renderLogin(role){
     <p class="demo-note">${role === 'admin' ? 'Administrator sign-in is restricted to provisioned accounts.' : 'Your credentials are sent securely to JanSeva for authentication.'}</p>
    </form>`;
 }
-async function submitLogin(e){
+
+async function submitLogin(e) {
   e.preventDefault();
-  if(!validateForm(e.target)) return false;
 
-  const credentials = Object.fromEntries(new FormData(e.target).entries());
+  if (!validateForm(e.target)) return false;
+
+  const credentials = Object.fromEntries(
+    new FormData(e.target).entries()
+  );
+
   const role = currentRole || 'patient';
-  let endpoint = '/janseva/patient-auth/login';
-  let payload = {password: credentials.password};
 
-  if(role === 'doctor'){
+  let endpoint = '/janseva/patient-auth/login';
+  let payload = { password: credentials.password };
+
+  if (role === 'doctor') {
     endpoint = '/janseva/doctor/auth/login';
     payload.identifiers = credentials.idOrEmail;
-  } else if(role === 'hospital'){
+
+  } else if (role === 'hospital') {
     endpoint = '/janseva/hospital/auth/login-hospital';
-    payload.hospitalId = credentials.idOrEmail || credentials.hospitalId || credentials.email;
+    payload.hospitalId =
+      credentials.idOrEmail ||
+      credentials.hospitalId ||
+      credentials.email;
+
   } else {
-    payload.email = credentials.email;
-    payload.mobNo = credentials.mobile;
+    // Patient form uses name="mobile"
+    // Send mobile number using the identifier property
+    payload.identifier =
+      credentials.mobile ||
+      credentials.emailormobile ||
+      credentials.email ||
+      credentials.identifier;
   }
 
-  try{
+  if (
+    role === 'patient' &&
+    !payload.identifier
+  ) {
+    notify(e, 'Please enter your mobile number or email.');
+    return false;
+  }
+
+  try {
     const response = await fetch(endpoint, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      credentials:'same-origin',
-      body:JSON.stringify(payload)
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
     });
+
     const data = await response.json();
-    if(!response.ok) throw new Error(data.message || 'Login failed.');
 
-    if(role === 'hospital'){
+    if (!response.ok) {
+      throw new Error(data.message || 'Login failed.');
+    }
+
+    if (role === 'hospital') {
       if (data.accessToken) {
-        sessionStorage.setItem('janseva_hospital_token', data.accessToken);
+        sessionStorage.setItem(
+          'janseva_hospital_token',
+          data.accessToken
+        );
       }
-      window.location.href = '/janseva/hospital/auth/dashboard';
-      return;
-    }
-    if(role === 'doctor'){
-      window.location.href = '/janseva/doctor/auth/doctorDash';
-      return;
+
+      window.location.href =
+        '/janseva/hospital/auth/dashboard';
+      return false;
     }
 
-    window.location.href = '/janseva/patient-auth/login';
-  }catch(error){
+    if (role === 'doctor') {
+      window.location.href =
+        '/janseva/doctor/auth/doctorDash';
+      return false;
+    }
+
+    window.location.href =
+      '/janseva/patient/dashboard';
+
+  } catch (error) {
     notify(e, error.message || 'Could not reach the server. Please try again.');
   }
+
   return false;
 }
+
 
 /* ============================================================
    ADMIN RESTRICTED

@@ -14,48 +14,45 @@ const {
 } = require("../Services/authSession.service");
 
 //login
+async function login(req,res){
+    const rawIdentifier = req.body?.identifier ?? req.body?.email ?? req.body?.mobNo ?? req.body?.mobile;
+    const identifier = typeof rawIdentifier === "string" ? rawIdentifier.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
 
-async function login(req, res){
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const mobNo = String(req.body.mobNo || "").trim();
-    const password = String(req.body.password || "");
-
-    if((!email && !mobNo) || !password){
+    if(!identifier || !password){
         return res.status(400).json({
-            message:"Mobile/email and password are required"
+            success:false,
+            message:"Email/mobile and password are required"
         });
     }
 
-    const identifiers = [];
-    if(email) identifiers.push({email});
-    if(mobNo) identifiers.push({mobNo});
+    const patient = await patientModel.findOne({
+        $or:[{email:identifier.toLowerCase()},{mobNo:identifier}]
+    });
 
-    const user = await patientModel.findOne({$or: identifiers});
-     if(!user){
+    if(!patient){
         return res.status(401).json({
-            message:"User and Password not found"
-        })
+            success:false,
+            message:"Invalid email/mobile or password"
+        });
     }
-    
 
-    const isPasswordValid= await bcrypt.compare(password, user.password)
+    const isPasswordValid = await bcrypt.compare(password,patient.password);
 
     if(!isPasswordValid){
         return res.status(401).json({
-            message:"Password is inncoreect"
-        })
+            success:false,
+            message:"Invalid email/mobile or password"
+        });
     }
-    const {accessToken,refreshToken} = await createAuthSession(user,"patient");
 
+    const {refreshToken} = await createAuthSession(patient,"patient");
     setRefreshTokenCookie(res,refreshToken);
 
-    return res.json({
+    return res.status(200).json({
         success:true,
-        message:"Login successful",
-        accessToken,
-        user:{id:user._id, fullName:user.fullName, role:user.role}
+        message:"Logged in successfully"
     });
-
 }
 
 async function logout(req,res){
