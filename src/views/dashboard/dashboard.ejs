@@ -1,417 +1,1012 @@
-<!DOCTYPE html>
+<%
+  // These defaults allow res.render('dashboard/dashboard') without extra data.
+  const navigation = [
+    ["home", "Home"],
+    ["about", "About"],
+    ["how", "How It Works"],
+    ["features", "Features"],
+    ["patients", "For Patients"],
+    ["doctors", "For Doctors"],
+    ["hospitals", "For Hospitals"],
+    ["contact", "Contact"],
+  ];
+  const features = [
+    ["clipboard-plus", "Relevant Health History", "Authorized staff can check allergies, medications and past consultations."],
+    ["hospital", "Smart Hospital Coordination", "Teams can compare nearby hospitals by distance, available beds and specialist care."],
+    ["stethoscope", "Doctor Ready Before Arrival", "The receiving doctor can review symptoms and the estimated arrival time."],
+    ["users-round", "Specialist Escalation", "A doctor can request a specialist’s help and share the relevant case details."],
+  ];
+  const journeySteps = [
+    ["Emergency Registered", "The emergency service records the call and opens a case."],
+    ["Patient Identified", "The team matches the patient to an available health record."],
+    ["Current Condition Connected", "The ambulance team shares the symptoms they observe."],
+    ["Relevant History Retrieved", "Authorized staff check for allergies, medication and prior conditions."],
+    ["Hospital Prepared", "The hospital checks whether it has the right bed and resources."],
+    ["Doctor Notified", "The receiving doctor reviews the case and the estimated arrival time."],
+    ["Specialist Available", "If needed, the doctor can ask an available specialist to join the case."],
+    ["Care Begins", "The ambulance team hands over the patient and case details to the receiving team."],
+  ];
+  const accountRoles = [
+    ["patient", "/assets/05-patient.png", "Patient / Family", "Manage your health information and emergency details."],
+    ["doctor", "/assets/04-doctor.png", "Doctor", "Manage incoming cases and coordinate patient care."],
+    ["hospital", "/assets/02-hero-hospital.png", "Hospital", "Manage emergency cases, beds, doctors and readiness."],
+    ["admin", "/assets/01-janseva-logo.png", "Administrator", "Manage the JanSeva healthcare network."],
+  ];
+%>
+<!doctype html>
 <html lang="en" data-theme="light">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<title>JanSeva — People First. Health Always.</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config={theme:{extend:{colors:{teal1:'#008F83',teal2:'#16A394',teal3:'#006F68',mint:'#E8F7F3',sgreen:'#DFF3E8',bg:'#F8FCFB',ink:'#263B3A',ink2:'#667573',line:'#DCEBE7',emerg:'#EF5350',emergD:'#D9363E',ok:'#20A56B',warn:'#F4A340'},fontFamily:{sans:['Plus Jakarta Sans','system-ui','sans-serif'],hand:['Caveat','cursive']}}}}
-</script>
-<link rel="stylesheet" href="/css/dashboard/dashboard.css">
-<link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css"rel="stylesheet"/>
-</head>
-<body class="antialiased">
-<div id="mainSite">
-<!-- NAV -->
-<header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-line" style="top:env(safe-area-inset-top,0px)">
- <nav class="max-w-7xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-4" aria-label="Main">
-  <a href="#home" class="flex items-center gap-2 shrink-0"><img src="/assets/01-janseva-logo.png" alt="JanSeva logo" class="h-11 w-auto"></a>
-  <ul class="hidden lg:flex items-center gap-6 text-sm font-medium text-ink2">
-   <li><a class="hover:text-teal1" href="#home">Home</a></li><li><a class="hover:text-teal1" href="#about">About</a></li>
-   <li><a class="hover:text-teal1" href="#how">How It Works</a></li><li><a class="hover:text-teal1" href="#features">Features</a></li>
-   <li><a class="hover:text-teal1" href="#patients">For Patients</a></li><li><a class="hover:text-teal1" href="#doctors">For Doctors</a></li>
-   <li><a class="hover:text-teal1" href="#hospitals">For Hospitals</a></li><li><a class="hover:text-teal1" href="#contact">Contact</a></li>
-  </ul>
-  <div class="flex items-center gap-2">
-   <button onclick="openAuth()" class="btn hidden sm:inline-flex items-center gap-2 rounded-full border-2 border-teal1 bg-white text-teal1 px-5 py-2.5 text-sm font-semibold hover:bg-teal1 hover:text-white">Login / Sign Up</button>
-   <button id="mmenu-toggle" class="lg:hidden p-2 rounded-lg border border-line" aria-label="Open menu"><i class="ri-menu-add-line"></i></button>
-  </div>
- </nav>
- <div id="mmenu" class="hidden lg:hidden border-t border-line bg-white px-6 py-4">
-  <div class="grid gap-3 text-sm font-medium text-ink2">
-   <a href="#home">Home</a><a href="#about">About</a><a href="#how">How It Works</a><a href="#features">Features</a>
-   <a href="#patients">For Patients</a><a href="#doctors">For Doctors</a><a href="#hospitals">For Hospitals</a><a href="#contact">Contact</a>
-   <button onclick="openAuth()" class="mt-2 rounded-full bg-teal1 text-white px-5 py-3 font-semibold">Login / Sign Up</button>
-  </div>
- </div>
-</header>
-
-<!-- HERO -->
-<section id="home" class="relative overflow-hidden bg-gradient-to-b from-mint/70 to-bg">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-16 grid lg:grid-cols-[1fr_1.15fr] gap-12 items-center">
-  <div class="reveal">
-   <p class="text-xs font-bold tracking-[.18em] text-teal1 uppercase mb-4">A Smarter Emergency Care Ecosystem</p>
-   <h1 class="text-4xl sm:text-5xl xl:text-[3.4rem] font-extrabold leading-[1.08]">Emergency Care,<br><span class="text-teal1">Before You Reach<br>the Hospital.</span></h1>
-   <p class="mt-5 text-lg text-ink2 max-w-xl">JanSeva connects relevant patient information, hospital readiness and medical teams before the patient arrives—helping care begin at the right time.</p>
-   <div class="mt-8 flex flex-wrap gap-3">
-    <button onclick="openAuth()" class="btn rounded-full bg-teal1 text-white px-7 py-3.5 font-semibold shadow-lg shadow-teal1/25">Get Started →</button>
-    <a href="#how" class="btn rounded-full bg-white border border-line px-7 py-3.5 font-semibold text-ink">See How It Works →</a>
-   </div>
-   <ul class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm font-medium text-ink2">
-    <li class="flex items-center gap-2 text-teal3"><i data-lucide="shield-check" class="text-teal1"></i>Secure &amp; Privacy Focused</li>
-    <li class="flex items-center gap-2 text-teal3"><i data-lucide="activity" class="text-teal1"></i>Connected Healthcare</li>
-    <li class="flex items-center gap-2 text-teal3"><i data-lucide="heart-handshake" class="text-emerg"></i>People First</li>
-   </ul>
-  </div>
-  <div class="relative reveal">
-   <div class="zoom rounded-[28px] overflow-hidden border border-line shadow-[0_30px_70px_-35px_rgba(0,111,104,.5)]">
-    <img src="/assets/02-hero-hospital.png" alt="Paramedics moving a patient into a JanSeva-connected hospital emergency entrance">
-   </div>
-   <span class="font-hand text-teal1 text-3xl absolute -top-6 left-4 hidden md:block">Care Starts Earlier</span>
-   <div class="float absolute -left-3 top-16 bg-white rounded-2xl border border-line shadow-xl px-4 py-3 hidden sm:block">
-    <p class="text-[11px] text-ink2 font-semibold">Patient Information</p><p class="text-sm font-bold text-ok">Connected ✓</p></div>
-   <div class="float absolute -right-2 top-6 bg-white rounded-2xl border border-line shadow-xl px-4 py-3 hidden sm:block" style="animation-delay:1s">
-    <p class="text-[11px] text-ink2 font-semibold">Hospital</p><p class="text-sm font-bold text-ok">Ready ✓</p></div>
-   <div class="float absolute -left-2 bottom-10 bg-white rounded-2xl border border-line shadow-xl px-4 py-3 hidden sm:block" style="animation-delay:2s">
-    <p class="text-[11px] text-ink2 font-semibold">Doctor</p><p class="text-sm font-bold text-ok">Notified ✓</p></div>
-   <div class="float absolute right-4 -bottom-5 bg-white rounded-2xl border border-line shadow-xl px-4 py-3" style="animation-delay:1.5s">
-    <p class="text-[11px] text-ink2 font-semibold">Specialist</p><p class="text-sm font-bold text-teal1">Support Available</p></div>
-  </div>
- </div>
-</section>
-
-<!-- WHY -->
-<section id="about" class="py-20 bg-white border-y border-line">
- <div class="max-w-7xl mx-auto px-4 sm:px-6">
-  <div class="max-w-3xl reveal">
-   <h2 class="text-3xl sm:text-4xl font-extrabold leading-tight">More Than an Ambulance.<br><span class="text-teal1">A Smarter Care Journey.</span></h2>
-   <p class="mt-4 text-ink2 text-lg">Emergency care is not just about reaching the hospital. The right information and preparation can help the receiving team get ready earlier.</p>
-  </div>
-  <div id="features" class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-   <article class="card reveal rounded-3xl border border-line bg-mint p-7"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-teal1 mb-4"><i class="ri-stethoscope-fill" style="font-size: 30px;"></i></div><h3 class="font-bold text-lg">Relevant Health History</h3><p class="mt-2 text-sm text-ink2">Authorized healthcare professionals can access relevant patient information when it is needed for emergency care.</p></article>
-   <article class="card reveal rounded-3xl border border-line bg-sgreen p-7"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-teal1 mb-4"><i class="ri-hospital-fill" style="font-size: 25px;"></i></div><h3 class="font-bold text-lg">Smart Hospital Coordination</h3><p class="mt-2 text-sm text-ink2">Coordinate the incoming emergency with hospital capability, resources and readiness.</p></article>
-   <article class="card reveal rounded-3xl border border-line bg-white p-7"><div class="w-12 h-12 rounded-2xl bg-mint grid place-items-center text-teal1 mb-4"><i class="ri-first-aid-kit-fill" style="font-size: 25px;"></i></div><h3 class="font-bold text-lg">Doctor Ready Before Arrival</h3><p class="mt-2 text-sm text-ink2">Doctors receive relevant emergency information in advance so they can prepare before the patient arrives.</p></article>
-   <article class="card reveal rounded-3xl border border-line p-7" style="background:#FFF8F0"><div class="w-12 h-12 rounded-2xl bg-white grid place-items-center text-warn mb-4"><i class="ri-shield-cross-fill" style="font-size: 25px;"></i></div><h3 class="font-bold text-lg">Specialist Escalation</h3><p class="mt-2 text-sm text-ink2">When additional expertise is needed, the case can be escalated to an appropriate specialist.</p></article>
-  </div>
- </div>
-</section>
-
-<!-- USP -->
-<section class="py-20">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
-  <div class="reveal zoom rounded-[28px] overflow-hidden border border-line shadow-2xl shadow-teal3/10"><img src="/assets/03-ambulance.png" alt="JanSeva ambulance arriving at a hospital emergency entrance"></div>
-  <div class="reveal">
-   <h2 class="text-3xl sm:text-4xl font-extrabold">Care Begins <span class="text-teal1">Before Arrival.</span></h2>
-   <p class="mt-3 text-ink2">JanSeva helps the receiving healthcare team prepare while the patient is on the way.</p>
-   <ol class="mt-8 relative border-l-2 border-dashed border-teal2/40 pl-6 space-y-4">
-    <li class="reveal flex items-center gap-3"><span class="absolute -left-[9px] w-4 h-4 rounded-full bg-emerg"></span><span class="font-semibold">Emergency Registered</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-teal2 -ml-[29px]"></span><span class="font-semibold">Patient Identified</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-teal2 -ml-[29px]"></span><span class="font-semibold">Current Condition Connected</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-teal2 -ml-[29px]"></span><span class="font-semibold">Relevant History Retrieved</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-teal2 -ml-[29px]"></span><span class="font-semibold">Hospital Prepared</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-teal2 -ml-[29px]"></span><span class="font-semibold">Doctor Notified</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-2 h-2 rounded-full bg-teal2 -ml-[29px]"></span><span class="font-semibold">Specialist Available</span></li>
-    <li class="reveal flex items-center gap-3"><span class="w-4 h-4 rounded-full bg-ok -ml-[35px]"></span><span class="font-bold text-teal3">Care Begins</span></li>
-   </ol>
-  </div>
- </div>
-</section>
-
-<!-- HOW IT WORKS -->
-<section id="how" class="py-20 bg-white border-y border-line">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-  <p class="text-xs font-bold tracking-[.18em] text-teal1 uppercase">How It Works</p>
-  <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold">From Emergency to Treatment — One Connected Journey</h2>
-  <div class="mt-14 grid md:grid-cols-4 gap-8 relative text-left">
-   <div class="hidden md:block absolute top-7 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-emerg via-teal2 to-ok opacity-40"></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl bg-emerg/10 text-emerg grid place-items-center relative z-10 bg-white border border-line"><i class="ri-user-add-fill" style="font-size: 25px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 01</p><h3 class="font-bold text-lg">Emergency Registered</h3><p class="mt-1 text-sm text-ink2">An emergency case is registered through an available emergency service.</p></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-teal1"><i class="ri-information-2-fill" style="font-size: 27px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 02</p><h3 class="font-bold text-lg">Information Connected</h3><p class="mt-1 text-sm text-ink2">Relevant patient history and current emergency information are securely connected.</p></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-teal1"><i class="ri-check-double-fill" style="font-size: 27px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 03</p><h3 class="font-bold text-lg">Hospital Prepared</h3><p class="mt-1 text-sm text-ink2">Hospital resources, bed availability and doctors can prepare before arrival.</p></div>
-   <div class="reveal relative"><div class="w-14 h-14 rounded-2xl grid place-items-center relative z-10 bg-white border border-line text-ok"><i class="ri-empathize-fill" style="font-size: 27px;"></i></div><p class="mt-4 text-xs font-bold text-teal1">STEP 04</p><h3 class="font-bold text-lg">Care Begins</h3><p class="mt-1 text-sm text-ink2">The healthcare team is ready with relevant information when the patient arrives.</p></div>
-  </div>
- </div>
-</section>
-
-<!-- EMERGENCY PREVIEW -->
-<section class="py-20">
- <div class="max-w-6xl mx-auto px-4 sm:px-6">
-  <h2 class="text-3xl sm:text-4xl font-extrabold text-center reveal">See What Happens While the Patient Is On the Way</h2>
-  <p class="text-center mt-3"><span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-mint text-teal3 px-3 py-1 rounded-full">Product Preview — Demo Data</span></p>
-  <div class="mt-10 grid md:grid-cols-2 gap-6">
-   <div class="card reveal rounded-3xl bg-white border border-line p-7">
-    <div class="flex items-center justify-between"><p class="font-bold text-emergD flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerg animate-pulse"></span>INCOMING EMERGENCY</p><span class="text-xs font-bold bg-emerg/10 text-emergD px-3 py-1 rounded-full">PRIORITY: HIGH</span></div>
-    <dl class="mt-6 space-y-3 text-sm">
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Patient</dt><dd class="font-semibold">Rahul Sharma</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Age</dt><dd class="font-semibold">52</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Current Problem</dt><dd class="font-semibold">Severe Chest Pain</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Additional</dt><dd class="font-semibold">Breathing Difficulty</dd></div>
-     <div class="flex justify-between"><dt class="text-ink2">ETA</dt><dd class="font-bold text-emergD">08 min</dd></div>
-    </dl>
-   </div>
-   <div class="card reveal rounded-3xl bg-mint border border-line p-7">
-    <p class="font-bold text-teal3">HOSPITAL READINESS</p>
-    <dl class="mt-6 space-y-3 text-sm">
-     <div class="flex justify-between border-b border-white/70 pb-2"><dt class="text-ink2">Emergency Bed</dt><dd class="font-semibold text-ok">Available ✓</dd></div>
-     <div class="flex justify-between border-b border-white/70 pb-2"><dt class="text-ink2">ICU</dt><dd class="font-semibold text-ok">Available ✓</dd></div>
-     <div class="flex justify-between border-b border-white/70 pb-2"><dt class="text-ink2">Doctor</dt><dd class="font-semibold text-ok">Assigned ✓</dd></div>
-     <div class="flex justify-between"><dt class="text-ink2">Specialist</dt><dd class="font-semibold text-teal1">Available on Request</dd></div>
-    </dl>
-    <p class="mt-6 rounded-2xl bg-white text-center py-3 font-bold text-ok border border-line">Status: Ready for Arrival</p>
-   </div>
-  </div>
- </div>
-</section>
-
-<!-- PATIENT -->
-<section id="patients" class="py-20 bg-white border-y border-line">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
-  <div class="reveal zoom rounded-[28px] overflow-hidden border border-line shadow-2xl shadow-teal3/10"><img src="/assets/05-patient.png" alt="A nurse reassuring a patient recovering in a hospital bed"></div>
-  <div class="reveal">
-   <h2 class="text-3xl sm:text-4xl font-extrabold">Your Health Information,<br><span class="text-teal1">Ready When It Matters.</span></h2>
-   <p class="mt-4 text-ink2">JanSeva helps connect relevant health information to authorized healthcare professionals during emergency care.</p>
-   <div class="mt-7 rounded-3xl border border-line bg-bg p-6">
-    <div class="flex items-center justify-between"><p class="font-bold text-teal3 text-sm">PATIENT SUMMARY</p><span class="text-[10px] font-bold uppercase bg-white border border-line px-2 py-1 rounded-full text-ink2"></span></div>
-    <p class="mt-3 font-bold text-lg">Rahul Sharma <span class="text-ink2 font-medium text-sm">· 52 years · Blood Group O+</span></p>
-    <div class="mt-4 grid sm:grid-cols-2 gap-4 text-sm">
-     <div><p class="text-ink2 font-semibold">Current Problem</p><p>Severe chest pain<br>Breathing difficulty</p></div>
-     <div><p class="text-ink2 font-semibold">Relevant History</p><p>• Hypertension<br>• Previous cardiac consultation</p></div>
-     <div><p class="text-ink2 font-semibold">Allergies</p><p>• Penicillin</p></div>
-     <div><p class="text-ink2 font-semibold">Current Medication</p><p>• Amlodipine 5mg</p></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <title><%= typeof pageTitle === 'string' ? pageTitle : 'JanSeva — People First. Health Always.' %></title>
+    <meta
+      name="description"
+      content="See how JanSeva connects patients, ambulance teams, doctors and hospitals before an emergency patient arrives."
+    />
+    <link rel="preload" href="/dashboard-vendor/dm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/dashboard-vendor/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Retain the original utility libraries for existing form templates. Core styles are local. -->
+    <script src="https://cdn.tailwindcss.com" defer></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/remixicon@4.9.0/fonts/remixicon.css"
+      media="print"
+      onload="this.media='all'"
+    />
+    <link rel="stylesheet" href="/css/dashboard/dashboard.css" />
+    <script src="/dashboard-vendor/lucide.js" defer></script>
+    <script src="/js/dashboard/dashboard.js" defer></script>
+  </head>
+  <body>
+    <div id="mainSite">
+      <a class="skip" href="#home">Skip to main content</a>
+      <header class="topbar">
+        <nav class="wrap" aria-label="Main">
+          <a class="brand" href="#home" aria-label="JanSeva home">
+            <img src="/assets/01-janseva-logo.png" alt="JanSeva" />
+          </a>
+          <div class="nav-links">
+            <% for (const [target, label] of navigation) { %>
+              <a href="#<%= target %>"><%= label %></a>
+            <% } %>
+          </div>
+          <div class="nav-actions">
+            <button class="btn primary" onclick="openAuth()">Login / Sign Up</button>
+            <button id="mmenu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mmenu">
+              <i data-lucide="menu" aria-hidden="true"></i>
+              <i data-lucide="x" aria-hidden="true"></i>
+            </button>
+          </div>
+        </nav>
+        <nav id="mmenu" aria-label="Mobile" inert>
+          <div>
+            <div class="wrap">
+              <% for (const [target, label] of navigation) { %>
+                <a href="#<%= target %>"><%= label %></a>
+              <% } %>
+            </div>
+          </div>
+        </nav>
+      </header>
+      <main id="home" tabindex="-1">
+        <section class="hero wrap">
+          <div class="hero-copy">
+            <p class="eyebrow">
+              <svg
+                class="pulse"
+                viewBox="0 0 52 22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M1 12H14L18 6L24 21L30 1L35 14L39 9L42 12H51" />
+              </svg>
+              Connected Emergency Healthcare
+            </p>
+            <h1>
+              Every Second Matters.
+              <br />
+              Care Begins
+              <br />
+              <span>
+                Before
+                <span class="marked">
+                  Arrival.
+                  <svg viewBox="0 0 210 15" preserveAspectRatio="none" aria-hidden="true">
+                    <path fill="currentColor" d="M2 12Q103 -7 207 7Q214 11 201 10Q102 4 4 15Z" />
+                  </svg>
+                </span>
+              </span>
+            </h1>
+            <p class="lead">
+              JanSeva connects patients, ambulances, doctors and hospitals to help healthcare teams
+              prepare before the patient arrives.
+            </p>
+            <div class="actions">
+              <button class="btn primary" onclick="openAuth()">Get Started</button>
+              <a class="btn" href="#how">
+                Explore How It Works
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+          <figure class="hero-photo">
+            <img
+              fetchpriority="high"
+              src="/assets/03-ambulance.png"
+              alt="JanSeva ambulance at the hospital emergency entrance"
+            />
+          </figure>
+        </section>
+        <section class="band paper" id="about">
+          <div class="wrap">
+            <div class="section-head">
+              <div class="intro reveal">
+                <p class="eyebrow">About JanSeva</p>
+                <h2>
+                  More Than an Ambulance.
+                  <br />
+                  <span>A Smarter Care Journey.</span>
+                </h2>
+              </div>
+              <p class="lead">
+                While the ambulance is on the road, the receiving team can review the patient’s history,
+                check available beds and call in a specialist.
+              </p>
+            </div>
+            <div id="features" class="cards">
+              <% for (const [icon, heading, description] of features) { %>
+                <article class="card reveal">
+                  <div class="symbol"><i data-lucide="<%= icon %>" aria-hidden="true"></i></div>
+                  <h3><%= heading %></h3>
+                  <p><%= description %></p>
+                </article>
+              <% } %>
+            </div>
+          </div>
+        </section>
+        <section class="band wrap split" id="journey">
+          <figure class="photo reveal arrival-photo">
+            <img
+              loading="lazy"
+              src="/assets/02-hero-hospital.png"
+              alt="Paramedics bringing a patient to the emergency department"
+            />
+          </figure>
+          <div>
+            <div class="intro reveal">
+              <p class="eyebrow">The care journey</p>
+              <h2>
+                Care Begins
+                <span>Before Arrival.</span>
+              </h2>
+              <p class="lead">
+                Follow a case from the first emergency report to the handover at the hospital.
+              </p>
+            </div>
+            <ol class="journey">
+              <% journeySteps.forEach(([name, description], index) => { %>
+                <li class="reveal">
+                  <details name="journey" <%= index === 0 ? 'open' : '' %>>
+                    <summary>
+                      <span class="num"><%= String(index + 1).padStart(2, '0') %></span>
+                      <%= name %>
+                      <i data-lucide="chevron-down" aria-hidden="true"></i>
+                    </summary>
+                    <p><%= description %></p>
+                  </details>
+                </li>
+              <% }); %>
+            </ol>
+          </div>
+        </section>
+        <section class="band forest" id="how">
+          <div class="wrap">
+            <div class="intro reveal">
+              <p class="eyebrow">How It Works</p>
+              <h2>
+                From Emergency to Treatment,
+                <br />
+                One Connected Journey.
+              </h2>
+            </div>
+            <ol class="process">
+              <li class="reveal">
+                <div>
+                  <span>01</span>
+                  <i data-lucide="siren" aria-hidden="true"></i>
+                </div>
+                <h3>Emergency Registered</h3>
+                <p>The emergency service starts a case.</p>
+              </li>
+              <li class="reveal">
+                <div>
+                  <span>02</span>
+                  <i data-lucide="file-heart" aria-hidden="true"></i>
+                </div>
+                <h3>Information Connected</h3>
+                <p>The team links symptoms with relevant history.</p>
+              </li>
+              <li class="reveal">
+                <div>
+                  <span>03</span>
+                  <i data-lucide="hospital" aria-hidden="true"></i>
+                </div>
+                <h3>Hospital Prepared</h3>
+                <p>Staff check capacity and assign a doctor.</p>
+              </li>
+              <li class="reveal">
+                <div>
+                  <span>04</span>
+                  <i data-lucide="heart-handshake" aria-hidden="true"></i>
+                </div>
+                <h3>Care Begins</h3>
+                <p>The receiving team takes over at the hospital.</p>
+              </li>
+            </ol>
+          </div>
+        </section>
+        <section class="band wrap" id="preview">
+          <div class="intro reveal">
+            <p class="eyebrow">Emergency dashboard</p>
+            <h2>
+              See What Happens While the
+              <br class="wide" />
+              Patient Is
+              <span>on the Way.</span>
+            </h2>
+          </div>
+          <div class="board reveal">
+            <div class="bar">
+              <h3>
+                <i data-lucide="activity" aria-hidden="true"></i>
+                Emergency overview
+              </h3>
+              <span class="demo">Demo Data</span>
+            </div>
+            <div class="board-body">
+              <div>
+                <div class="between">
+                  <h4 class="critical">
+                    <i data-lucide="siren" aria-hidden="true"></i>
+                    Incoming emergency
+                  </h4>
+                  <span class="urgent">High priority</span>
+                </div>
+                <div class="identity">
+                  <div class="symbol"><i data-lucide="user-round" aria-hidden="true"></i></div>
+                  <div>
+                    <b>Rahul Sharma</b>
+                    <p>52 years · Blood group O+</p>
+                  </div>
+                </div>
+                <dl class="rows">
+                  <div>
+                    <dt>Current condition</dt>
+                    <dd>Severe Chest Pain</dd>
+                  </div>
+                  <div>
+                    <dt>Additional symptom</dt>
+                    <dd>Breathing Difficulty</dd>
+                  </div>
+                  <div>
+                    <dt>Medical history</dt>
+                    <dd>Hypertension</dd>
+                  </div>
+                  <div>
+                    <dt>Prior consultation</dt>
+                    <dd>Cardiology</dd>
+                  </div>
+                </dl>
+              </div>
+              <div>
+                <h4>
+                  <i data-lucide="hospital" aria-hidden="true"></i>
+                  Hospital readiness
+                </h4>
+                <div class="eta">
+                  <i data-lucide="ambulance" aria-hidden="true"></i>
+                  <div>
+                    <p>Estimated arrival</p>
+                    <b>08 minutes</b>
+                  </div>
+                </div>
+                <dl class="rows">
+                  <div>
+                    <dt>Emergency bed</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>ICU</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Doctor</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Assigned
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Specialist</dt>
+                    <dd>
+                      <span class="state neutral">
+                        <i data-lucide="clock" aria-hidden="true"></i>
+                        Available on request
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div class="strip">
+              <i data-lucide="circle-check" aria-hidden="true"></i>
+              Ready for arrival
+              <a class="textlink" href="#summary">
+                View patient summary
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </section>
+        <section class="band paper" id="patients">
+          <div class="wrap">
+            <div class="split">
+              <figure class="photo reveal patient-photo">
+                <img
+                  loading="lazy"
+                  src="/assets/05-patient.png"
+                  alt="A nurse talking to a patient in a hospital bed"
+                />
+              </figure>
+              <div>
+                <div class="intro reveal">
+                  <p class="eyebrow">For Patients</p>
+                  <h2>
+                    Your Health Information,
+                    <br />
+                    <span>Ready When It Matters.</span>
+                  </h2>
+                  <p class="lead">
+                    Keep your emergency details together so authorized healthcare professionals can find
+                    them when needed.
+                  </p>
+                </div>
+                <article class="sheet reveal" id="summary" tabindex="-1">
+                  <div class="between">
+                    <h3>Patient summary</h3>
+                    <span class="demo">Demo Data</span>
+                  </div>
+                  <p class="patient-name">
+                    <b>Rahul Sharma</b>
+                    · 52 years · Blood group O+
+                  </p>
+                  <dl class="record">
+                    <div>
+                      <dt>Current emergency</dt>
+                      <dd>Severe chest pain and breathing difficulty</dd>
+                    </div>
+                    <div>
+                      <dt>Medical history</dt>
+                      <dd>Hypertension and a previous cardiac consultation</dd>
+                    </div>
+                    <div>
+                      <dt>Allergies</dt>
+                      <dd>Penicillin</dd>
+                    </div>
+                    <div>
+                      <dt>Medication</dt>
+                      <dd>Amlodipine 5 mg</dd>
+                    </div>
+                  </dl>
+                  <a href="#timeline" class="textlink">
+                    View Health Journey
+                    <i data-lucide="arrow-right" aria-hidden="true"></i>
+                  </a>
+                </article>
+              </div>
+            </div>
+            <div id="timeline" class="reveal">
+              <div class="between">
+                <h3>Medical timeline</h3>
+                <span class="demo">Demo Data</span>
+              </div>
+              <ol>
+                <li>
+                  <time>2022</time>
+                  Hypertension diagnosed
+                </li>
+                <li>
+                  <time>2024</time>
+                  Cardiac consultation
+                </li>
+                <li>
+                  <time>2025</time>
+                  Previous evaluation
+                </li>
+                <li>
+                  <time>2026</time>
+                  Current emergency
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+        <section class="band wrap split" id="doctors">
+          <div>
+            <div class="intro reveal">
+              <p class="eyebrow">For Doctors</p>
+              <h2>
+                Better Context.
+                <br />
+                <span>Better Prepared Doctors.</span>
+              </h2>
+              <p class="lead">
+                Review an incoming patient’s symptoms, check the hospital’s readiness and decide whether
+                a specialist is needed.
+              </p>
+            </div>
+            <article class="sheet reveal">
+              <div class="between">
+                <h3>Incoming patient</h3>
+                <span class="demo">Demo Data</span>
+              </div>
+              <dl class="rows">
+                <div>
+                  <dt>Patient</dt>
+                  <dd>Rahul Sharma</dd>
+                </div>
+                <div>
+                  <dt>Current condition</dt>
+                  <dd>Severe Chest Pain</dd>
+                </div>
+                <div>
+                  <dt>Medical history</dt>
+                  <dd>
+                    <span class="state ok">
+                      <i data-lucide="circle-check" aria-hidden="true"></i>
+                      Available
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Hospital</dt>
+                  <dd>
+                    <span class="state ok">
+                      <i data-lucide="circle-check" aria-hidden="true"></i>
+                      Ready
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Doctor</dt>
+                  <dd>
+                    <span class="state ok">
+                      <i data-lucide="circle-check" aria-hidden="true"></i>
+                      Assigned
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Specialist</dt>
+                  <dd>
+                    <span class="state neutral">
+                      <i data-lucide="clock" aria-hidden="true"></i>
+                      On request
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+              <div class="actions">
+                <a class="btn primary" href="#summary">View Patient Summary</a>
+                <button class="btn" id="specialist-request">Request Specialist</button>
+              </div>
+            </article>
+          </div>
+          <figure class="photo reveal doctor-photo">
+            <img
+              loading="lazy"
+              src="/assets/04-doctor.png"
+              alt="Doctor in the JanSeva emergency department"
+            />
+          </figure>
+        </section>
+        <section class="band tint" id="hospitals">
+          <div class="wrap">
+            <div class="between">
+              <div class="intro reveal">
+                <p class="eyebrow">For Hospitals</p>
+                <h2>
+                  Prepare the Right
+                  <span>Care Team.</span>
+                </h2>
+              </div>
+              <span class="demo">Demo Data</span>
+            </div>
+            <div class="casebar">
+              <h4 class="critical">
+                <i data-lucide="siren" aria-hidden="true"></i>
+                Incoming emergency
+              </h4>
+              <b>Rahul Sharma · 52 years</b>
+              <span>Severe chest pain</span>
+              <b>
+                <i data-lucide="clock" aria-hidden="true"></i>
+                ETA 08 minutes
+              </b>
+            </div>
+            <div class="capacity">
+              <article class="sheet reveal">
+                <h3>
+                  <i data-lucide="bed" aria-hidden="true"></i>
+                  Bed availability
+                </h3>
+                <dl class="rows">
+                  <div>
+                    <dt>Emergency bed</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>ICU bed</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+              <article class="sheet reveal">
+                <h3>
+                  <i data-lucide="user-round-check" aria-hidden="true"></i>
+                  Doctor availability
+                </h3>
+                <dl class="rows">
+                  <div>
+                    <dt>General physician</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Specialist</dt>
+                    <dd>
+                      <span class="state neutral">
+                        <i data-lucide="clock" aria-hidden="true"></i>
+                        On request
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+              <article class="sheet reveal">
+                <h3>
+                  <i data-lucide="clipboard-check" aria-hidden="true"></i>
+                  Hospital readiness
+                </h3>
+                <dl class="rows">
+                  <div>
+                    <dt>Doctor</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Assigned
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Status</dt>
+                    <dd>
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Ready
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            </div>
+            <div class="compare">
+              <div class="between">
+                <h3>Compare nearby hospitals</h3>
+                <span class="demo">Demo Data</span>
+              </div>
+              <table>
+                <caption>Hospital resources for this example case</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Hospital</th>
+                    <th scope="col">Distance</th>
+                    <th scope="col">Emergency bed</th>
+                    <th scope="col">ICU</th>
+                    <th scope="col">Cardiology</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Hospital A</th>
+                    <td data-label="Distance">3 km</td>
+                    <td data-label="Emergency bed">
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </td>
+                    <td data-label="ICU">
+                      <span class="state neutral">
+                        <i data-lucide="circle-x" aria-hidden="true"></i>
+                        Not available
+                      </span>
+                    </td>
+                    <td data-label="Cardiology">
+                      <span class="state neutral">
+                        <i data-lucide="circle-x" aria-hidden="true"></i>
+                        Not available
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Hospital B
+                      <span class="match">Best clinical match</span>
+                    </th>
+                    <td data-label="Distance">6 km</td>
+                    <td data-label="Emergency bed">
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </td>
+                    <td data-label="ICU">
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </td>
+                    <td data-label="Cardiology">
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Hospital C</th>
+                    <td data-label="Distance">4 km</td>
+                    <td data-label="Emergency bed">
+                      <span class="state neutral">
+                        <i data-lucide="circle-x" aria-hidden="true"></i>
+                        Not available
+                      </span>
+                    </td>
+                    <td data-label="ICU">
+                      <span class="state ok">
+                        <i data-lucide="circle-check" aria-hidden="true"></i>
+                        Available
+                      </span>
+                    </td>
+                    <td data-label="Cardiology">
+                      <span class="state neutral">
+                        <i data-lucide="minus" aria-hidden="true"></i>
+                        Not listed
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p>
+                In this example, Hospital B is farther away but has an emergency bed, an ICU bed and
+                cardiology support. Authorized healthcare professionals make the final decision.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section id="specialists" class="band paper">
+          <div class="wrap split">
+            <div>
+              <div class="intro reveal">
+                <p class="eyebrow">Specialist coordination</p>
+                <h2>
+                  Need More Expertise?
+                  <br />
+                  <span>Connect the Case.</span>
+                </h2>
+                <p class="lead">
+                  If a patient needs additional expertise, the doctor can bring a specialist into the
+                  case.
+                </p>
+              </div>
+              <div class="specialties">
+                <span>
+                  <i data-lucide="heart-pulse" aria-hidden="true"></i>
+                  Cardiology
+                </span>
+                <span>
+                  <i data-lucide="brain" aria-hidden="true"></i>
+                  Neurology
+                </span>
+                <span>
+                  <i data-lucide="wind" aria-hidden="true"></i>
+                  Pulmonology
+                </span>
+                <span>
+                  <i data-lucide="bandage" aria-hidden="true"></i>
+                  Trauma
+                </span>
+                <span>
+                  <i data-lucide="activity" aria-hidden="true"></i>
+                  Critical Care
+                </span>
+              </div>
+            </div>
+            <ol class="consult reveal">
+              <li>Doctor reviews the case and identifies a need for specialist care.</li>
+              <li>The doctor requests a consultation.</li>
+              <li>The specialist receives a notification and can accept the case.</li>
+              <li>The two clinicians coordinate care.</li>
+            </ol>
+          </div>
+        </section>
+        <section class="band wrap" id="privacy">
+          <div class="intro reveal">
+            <p class="eyebrow">Privacy and access</p>
+            <h2>
+              Your Health Information
+              <span>Deserves Trust.</span>
+            </h2>
+          </div>
+          <div class="cards">
+            <article class="card reveal">
+              <div class="symbol"><i data-lucide="key-round" aria-hidden="true"></i></div>
+              <h3>Role-Based Access</h3>
+              <p>A person’s role determines which information they can view.</p>
+            </article>
+            <article class="card reveal">
+              <div class="symbol"><i data-lucide="lock" aria-hidden="true"></i></div>
+              <h3>Information Sharing</h3>
+              <p>Care teams share the details relevant to a case.</p>
+            </article>
+            <article class="card reveal">
+              <div class="symbol"><i data-lucide="scroll-text" aria-hidden="true"></i></div>
+              <h3>Audit Trail</h3>
+              <p>Access and important actions can be recorded for review.</p>
+            </article>
+            <article class="card reveal">
+              <div class="symbol"><i data-lucide="eye-off" aria-hidden="true"></i></div>
+              <h3>Patient Privacy</h3>
+              <p>Access to sensitive health information is limited to authorized users.</p>
+            </article>
+          </div>
+          <details class="metrics">
+            <summary>
+              Demo platform metrics
+              <i data-lucide="chevron-down" aria-hidden="true"></i>
+            </summary>
+            <p>Illustrative figures from the JanSeva demo. These counts do not reflect live activity.</p>
+            <dl>
+              <div>
+                <dt>Connected hospitals</dt>
+                <dd>
+                  <span class="count" data-to="250">250</span>
+                  +
+                </dd>
+              </div>
+              <div>
+                <dt>Available doctors</dt>
+                <dd>
+                  <span class="count" data-to="1200">1,200</span>
+                  +
+                </dd>
+              </div>
+              <div>
+                <dt>Emergency cases</dt>
+                <dd>
+                  <span class="count" data-to="8500">8,500</span>
+                  +
+                </dd>
+              </div>
+              <div>
+                <dt>Available beds</dt>
+                <dd>
+                  <span class="count" data-to="3400">3,400</span>
+                  +
+                </dd>
+              </div>
+            </dl>
+          </details>
+        </section>
+        <section class="cta tint">
+          <div class="wrap between">
+            <h2>
+              Care That
+              <span>Starts Earlier.</span>
+            </h2>
+            <div class="actions">
+              <a class="btn" href="#about">
+                Explore JanSeva
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </a>
+              <button class="btn primary" onclick="openAuth()">Login / Sign Up</button>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer id="contact" class="forest">
+        <div class="wrap">
+          <div class="footer-grid">
+            <div>
+              <a class="brand" href="#home" aria-label="JanSeva home">
+                <img src="/assets/01-janseva-logo.png" alt="JanSeva" />
+              </a>
+              <h3>People First. Health Always.</h3>
+              <p>JanSeva connects patients, ambulance teams and hospitals before arrival.</p>
+            </div>
+            <div>
+              <h4>Quick links</h4>
+              <% for (const [target, label] of navigation.slice(0, 4)) { %>
+                <a href="#<%= target %>"><%= label %></a>
+              <% } %>
+              <a href="#preview">Dashboard preview</a>
+            </div>
+            <div>
+              <h4>Services</h4>
+              <% for (const [target, label] of navigation.slice(4, 7)) { %>
+                <a href="#<%= target %>"><%= label %></a>
+              <% } %>
+              <a href="#specialists">Specialist care</a>
+            </div>
+            <div>
+              <h4>Contact</h4>
+              <p>
+                For help with your account or records, please contact your hospital’s registration desk.
+              </p>
+              <div id="contact-links"></div>
+            </div>
+          </div>
+          <div class="footer-base">
+            <span>© <%= new Date().getFullYear() %> JanSeva</span>
+            <button data-info="privacy-info">Privacy Policy</button>
+            <button data-info="terms-info">Terms and Conditions</button>
+          </div>
+        </div>
+      </footer>
     </div>
-    <button onclick="document.getElementById('timeline').scrollIntoView()" class="btn mt-5 rounded-full bg-teal1 text-white px-6 py-3 text-sm font-semibold">View Health Journey →</button>
-   </div>
-  </div>
- </div>
- <!-- TIMELINE -->
- <div id="timeline" class="max-w-5xl mx-auto px-4 sm:px-6 mt-16">
-  <h3 class="text-2xl font-extrabold text-center">Medical Timeline <span class="text-xs align-middle font-bold uppercase bg-mint text-teal3 px-2 py-1 rounded-full">Demo Data</span></h3>
-  <div class="mt-8 grid sm:grid-cols-4 gap-5">
-   <div class="reveal rounded-2xl border border-line p-5 bg-bg"><p class="font-extrabold text-teal1">2022</p><p class="text-sm mt-1">Hypertension diagnosed</p></div>
-   <div class="reveal rounded-2xl border border-line p-5 bg-bg"><p class="font-extrabold text-teal1">2024</p><p class="text-sm mt-1">Cardiac consultation</p></div>
-   <div class="reveal rounded-2xl border border-line p-5 bg-bg"><p class="font-extrabold text-teal1">2025</p><p class="text-sm mt-1">Previous evaluation</p></div>
-   <div class="reveal rounded-2xl border border-emerg/40 p-5 bg-emerg/5"><p class="font-extrabold text-emergD">2026</p><p class="text-sm mt-1">Current emergency</p></div>
-  </div>
- </div>
-</section>
+    <dialog id="info" aria-labelledby="info-heading">
+      <button class="auth-close" aria-label="Close" onclick="this.closest('dialog').close()">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+      <div id="info-content"></div>
+    </dialog>
+    <template id="privacy-info">
+      <h2 id="info-heading">Privacy Policy</h2>
+      <p>
+        The public dashboard shows demo data. Account forms submit your details to JanSeva. Contact the
+        hospital’s registration desk for the full privacy policy before sharing personal or health
+        information.
+      </p>
+      <a class="textlink" href="#privacy">
+        Learn about access
+        <i data-lucide="arrow-right" aria-hidden="true"></i>
+      </a>
+    </template>
+    <template id="terms-info">
+      <h2 id="info-heading">Terms and Conditions</h2>
+      <p>
+        The public examples illustrate coordination between care teams. They do not dispatch an
+        ambulance, reserve beds or contact a specialist. Ask the hospital for the full terms before
+        creating an account.
+      </p>
+    </template>
+    <template id="specialist-info">
+      <span class="demo">Demo Data</span>
+      <h2 id="info-heading">Request Specialist</h2>
+      <p>
+        Choose a specialty to preview a request for Rahul Sharma. This demo does not contact a clinician.
+      </p>
+      <form id="consult-form">
+        <label for="specialty">Specialty</label>
+        <select id="specialty" required>
+          <option value="">Choose a specialty</option>
+          <option>Cardiology</option>
+          <option>Neurology</option>
+          <option>Pulmonology</option>
+          <option>Trauma</option>
+          <option>Critical Care</option>
+        </select>
+        <button class="btn primary">
+          Preview request
+          <i data-lucide="arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+      <div id="consult-result" role="status"></div>
+    </template>
+    <!-- DASHBOARD (injected after login) -->
+    <div id="dashboard"></div>
 
-<!-- DOCTOR -->
-<section id="doctors" class="py-20">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
-  <div class="reveal order-2 lg:order-1">
-   <h2 class="text-3xl sm:text-4xl font-extrabold">Doctors Get the Context <span class="text-teal1">Before the Patient Arrives.</span></h2>
-   <p class="mt-4 text-ink2">Instead of starting from zero, authorized doctors can review relevant information and prepare for an incoming emergency.</p>
-   <div class="mt-7 rounded-3xl border border-line bg-white p-6 shadow-xl shadow-teal3/5">
-    <p class="font-bold text-teal3 text-sm">INCOMING PATIENT</p>
-    <dl class="mt-4 space-y-2.5 text-sm">
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Patient</dt><dd class="font-semibold">Rahul Sharma</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Current Condition</dt><dd class="font-semibold">Severe Chest Pain</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Medical History</dt><dd class="font-semibold text-ok">Available ✓</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Hospital</dt><dd class="font-semibold text-ok">Ready ✓</dd></div>
-     <div class="flex justify-between border-b border-line pb-2"><dt class="text-ink2">Doctor</dt><dd class="font-semibold text-ok">Assigned ✓</dd></div>
-     <div class="flex justify-between"><dt class="text-ink2">Specialist</dt><dd class="font-semibold text-teal1">Request Available</dd></div>
-    </dl>
-    <div class="mt-5 flex flex-wrap gap-3">
-     <button class="btn rounded-full bg-teal1 text-white px-5 py-2.5 text-sm font-semibold">View Patient Summary</button>
-     <button class="btn rounded-full border border-teal1 text-teal1 px-5 py-2.5 text-sm font-semibold">Request Specialist</button>
+    <!-- AUTH MODAL -->
+    <div
+      id="auth"
+      class="hidden auth-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Authentication"
+    >
+      <div class="auth-shell">
+        <div class="auth-left">
+          <div class="auth-logo-wrap">
+            <img loading="lazy" src="/assets/01-janseva-logo.png" alt="JanSeva" class="auth-logo" />
+          </div>
+          <div>
+            <p class="auth-quote">"Care starts with the right information."</p>
+            <ul class="auth-points">
+              <li>Secure &amp; Privacy Focused</li>
+              <li>Connected Healthcare</li>
+              <li>People First</li>
+            </ul>
+          </div>
+        </div>
+        <div class="auth-right">
+          <button onclick="closeAuth()" class="auth-close" aria-label="Close">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+          <div id="stepRole" class="auth-step" tabindex="-1">
+            <h2>Welcome to JanSeva</h2>
+            <p class="sub">Choose your role to continue.</p>
+
+            <div class="role-grid auth-role-grid">
+              <% for (const [key, image, label, description] of accountRoles) { %>
+                <button type="button" class="auth-role-card" data-open-role="<%= key %>">
+                  <div class="auth-role-image">
+                    <img loading="lazy" src="<%= image %>" alt="" />
+                  </div>
+                  <div class="auth-role-content">
+                    <h3><%= label %></h3>
+                    <p><%= description %></p>
+                    <span>Continue <i data-lucide="arrow-right" aria-hidden="true"></i></span>
+                  </div>
+                </button>
+              <% } %>
+            </div>
+          </div>
+
+          <div id="stepChoice" class="auth-step hidden" tabindex="-1">
+            <button class="back-link" onclick="goStep('stepRole')"><i data-lucide="arrow-left" aria-hidden="true"></i> Change Role</button>
+            <h2><span id="choiceRoleLabel"></span></h2>
+            <div class="tab-switch">
+              <button id="tabLogin" class="active" onclick="showAuthMode('login')">Login</button>
+              <button id="tabRegister" onclick="showAuthMode('register')">Create Account</button>
+            </div>
+            <div id="modeArea" class="mt-5"></div>
+          </div>
+
+          <div id="stepSuccess" class="auth-step hidden" tabindex="-1"></div>
+        </div>
+      </div>
     </div>
-   </div>
-  </div>
-  <div class="reveal order-1 lg:order-2 zoom rounded-[28px] overflow-hidden border border-line shadow-2xl shadow-teal3/10"><img src="/assets/04-doctor.png" alt="A doctor standing in a JanSeva emergency care department"></div>
- </div>
-</section>
-
-<!-- HOSPITAL -->
-<section id="hospitals" class="py-20 bg-white border-y border-line">
- <div class="max-w-7xl mx-auto px-4 sm:px-6">
-  <h2 class="text-3xl sm:text-4xl font-extrabold text-center reveal">Prepare the Right Care Team.</h2>
-  <div class="mt-10 grid md:grid-cols-3 gap-5">
-   <div class="card reveal rounded-3xl border border-line bg-bg p-7"><div class="text-teal1 mb-3"><i data-lucide="bed"></i></div><h3 class="font-bold">Bed Availability</h3><p class="mt-3 text-sm flex justify-between"><span class="text-ink2">Emergency Bed</span><span class="font-semibold text-ok">Available ✓</span></p><p class="mt-2 text-sm flex justify-between"><span class="text-ink2">ICU Bed</span><span class="font-semibold text-ok">Available ✓</span></p></div>
-   <div class="card reveal rounded-3xl border border-line bg-bg p-7"><div class="text-teal1 mb-3"><i data-lucide="user-round-check"></i></div><h3 class="font-bold">Doctor Availability</h3><p class="mt-3 text-sm flex justify-between"><span class="text-ink2">General Physician</span><span class="font-semibold text-ok">Available ✓</span></p><p class="mt-2 text-sm flex justify-between"><span class="text-ink2">Specialist</span><span class="font-semibold text-teal1">On Request</span></p></div>
-   <div class="card reveal rounded-3xl border border-line bg-mint p-7"><div class="text-teal1 mb-3"><i data-lucide="timer"></i></div><h3 class="font-bold">Hospital Readiness</h3><p class="mt-3 text-sm flex justify-between"><span class="text-ink2">Patient ETA</span><span class="font-semibold">08 minutes</span></p><p class="mt-2 text-sm flex justify-between"><span class="text-ink2">Status</span><span class="font-bold text-ok">READY ✓</span></p></div>
-  </div>
-
-  <h2 class="mt-20 text-3xl sm:text-4xl font-extrabold text-center reveal">Coordinate the Right Hospital for the Situation.</h2>
-  <div class="mt-10 grid md:grid-cols-3 gap-5">
-   <div class="card reveal rounded-3xl border border-line p-7"><div class="flex justify-between"><h3 class="font-bold">Hospital A</h3><span class="text-sm text-ink2">3 km</span></div><ul class="mt-4 space-y-2 text-sm"><li class="flex justify-between"><span class="text-ink2">Emergency Bed</span><span class="text-ok font-semibold">Available ✓</span></li><li class="flex justify-between"><span class="text-ink2">ICU</span><span class="text-emergD font-semibold">Not available ✕</span></li><li class="flex justify-between"><span class="text-ink2">Cardiology</span><span class="text-emergD font-semibold">Not available ✕</span></li></ul></div>
-   <div class="card reveal rounded-3xl border-2 border-teal1 bg-mint p-7 relative"><span class="absolute -top-3 left-6 bg-teal1 text-white text-[10px] font-bold px-3 py-1 rounded-full">BEST CLINICAL MATCH</span><div class="flex justify-between"><h3 class="font-bold">Hospital B</h3><span class="text-sm text-ink2">6 km</span></div><ul class="mt-4 space-y-2 text-sm"><li class="flex justify-between"><span class="text-ink2">Emergency Bed</span><span class="text-ok font-semibold">Available ✓</span></li><li class="flex justify-between"><span class="text-ink2">ICU</span><span class="text-ok font-semibold">Available ✓</span></li><li class="flex justify-between"><span class="text-ink2">Cardiology</span><span class="text-ok font-semibold">Available ✓</span></li></ul></div>
-   <div class="card reveal rounded-3xl border border-line p-7"><div class="flex justify-between"><h3 class="font-bold">Hospital C</h3><span class="text-sm text-ink2">4 km</span></div><ul class="mt-4 space-y-2 text-sm"><li class="flex justify-between"><span class="text-ink2">Emergency Bed</span><span class="text-emergD font-semibold">Not available ✕</span></li><li class="flex justify-between"><span class="text-ink2">ICU</span><span class="text-ok font-semibold">Available ✓</span></li><li class="flex justify-between"><span class="text-ink2">Cardiology</span><span class="text-ink2 font-semibold">—</span></li></ul></div>
-  </div>
-  <p class="mt-6 text-center text-sm text-ink2 max-w-3xl mx-auto">Hospital coordination can consider clinical requirements, available resources, specialist availability and distance. Final decisions always remain with authorized healthcare professionals.</p>
- </div>
-</section>
-
-<!-- SPECIALIST -->
-<section class="py-20">
- <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center">
-  <h2 class="text-3xl sm:text-4xl font-extrabold reveal">Need More Expertise?<br><span class="text-teal1">Connect the Case.</span></h2>
-  <div class="mt-10 flex flex-wrap justify-center gap-2 text-sm font-semibold text-teal3">
-   <span class="rounded-full bg-white border border-line px-4 py-2">Doctor Review</span><span class="text-teal2 self-center">→</span>
-   <span class="rounded-full bg-white border border-line px-4 py-2">Specialist Needed</span><span class="text-teal2 self-center">→</span>
-   <span class="rounded-full bg-white border border-line px-4 py-2">Specialist Request</span><span class="text-teal2 self-center">→</span>
-   <span class="rounded-full bg-white border border-line px-4 py-2">Notification</span><span class="text-teal2 self-center">→</span>
-   <span class="rounded-full bg-white border border-line px-4 py-2">Accept Case</span><span class="text-teal2 self-center">→</span>
-   <span class="rounded-full bg-teal1 text-white px-4 py-2">Consult / Coordinate Care</span>
-  </div>
-  <div class="mt-10 grid grid-cols-2 md:grid-cols-5 gap-4">
-   <div class="card reveal rounded-2xl bg-white border border-line p-5"><div class="text-teal1 grid place-items-center"><i data-lucide="heart-pulse"></i></div><p class="mt-2 font-semibold text-sm">Cardiology</p></div>
-   <div class="card reveal rounded-2xl bg-white border border-line p-5"><div class="text-teal1 grid place-items-center"><i data-lucide="brain"></i></div><p class="mt-2 font-semibold text-sm">Neurology</p></div>
-   <div class="card reveal rounded-2xl bg-white border border-line p-5"><div class="text-teal1 grid place-items-center"><i data-lucide="wind"></i></div><p class="mt-2 font-semibold text-sm">Pulmonology</p></div>
-   <div class="card reveal rounded-2xl bg-white border border-line p-5"><div class="text-teal1 grid place-items-center"><i data-lucide="bandage"></i></div><p class="mt-2 font-semibold text-sm">Trauma</p></div>
-   <div class="card reveal rounded-2xl bg-white border border-line p-5"><div class="text-teal1 grid place-items-center"><i data-lucide="activity"></i></div><p class="mt-2 font-semibold text-sm">Critical Care</p></div>
-  </div>
- </div>
-</section>
-<!-- SECURITY + IMPACT -->
-<section class="py-20">
- <div class="max-w-7xl mx-auto px-4 sm:px-6">
-  <h2 class="text-3xl sm:text-4xl font-extrabold text-center reveal">Your Health Information Deserves Trust.</h2>
-  <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-   <div class="card reveal rounded-3xl bg-white border border-line p-7"><div class="text-teal1"><i data-lucide="key-round"></i></div><h3 class="mt-3 font-bold">Role-Based Access</h3><p class="mt-2 text-sm text-ink2">Information is displayed according to role and authorization.</p></div>
-   <div class="card reveal rounded-3xl bg-white border border-line p-7"><div class="text-teal1"><i data-lucide="lock"></i></div><h3 class="mt-3 font-bold">Secure Information Sharing</h3><p class="mt-2 text-sm text-ink2">Protect information during access and transmission.</p></div>
-   <div class="card reveal rounded-3xl bg-white border border-line p-7"><div class="text-teal1"><i data-lucide="scroll-text"></i></div><h3 class="mt-3 font-bold">Audit Trail</h3><p class="mt-2 text-sm text-ink2">Important access and system actions can be recorded for accountability.</p></div>
-   <div class="card reveal rounded-3xl bg-white border border-line p-7"><div class="text-teal1"><i data-lucide="eye-off"></i></div><h3 class="mt-3 font-bold">Privacy Focused</h3><p class="mt-2 text-sm text-ink2">Designed around controlled access to sensitive health information.</p></div>
-  </div>
-
-  <div class="mt-20 rounded-[32px] bg-teal1 text-white p-10 relative overflow-hidden">
-   <div class="absolute inset-0 grid-dots"></div>
-   <h2 class="relative text-2xl sm:text-3xl font-extrabold text-center">Building a More Connected Emergency Care Journey</h2>
-   <p class="relative text-center mt-2"><span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">Demo Platform Metrics</span></p>
-   <div class="relative mt-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-    <div><p class="text-4xl font-extrabold"><span class="count" data-to="250">0</span>+</p><p class="text-sm text-mint mt-1">Connected Hospitals</p></div>
-    <div><p class="text-4xl font-extrabold"><span class="count" data-to="1200">0</span>+</p><p class="text-sm text-mint mt-1">Available Doctors</p></div>
-    <div><p class="text-4xl font-extrabold"><span class="count" data-to="8500">0</span>+</p><p class="text-sm text-mint mt-1">Emergency Cases</p></div>
-    <div><p class="text-4xl font-extrabold"><span class="count" data-to="3400">0</span>+</p><p class="text-sm text-mint mt-1">Available Beds</p></div>
-   </div>
-  </div>
- </div>
-</section>
-
-<!-- FINAL CTA -->
-<section class="py-20 bg-mint relative overflow-hidden">
- <div class="absolute inset-0 grid-dots"></div>
- <div class="relative max-w-4xl mx-auto px-6 text-center">
-  <h2 class="text-3xl sm:text-5xl font-extrabold leading-tight">Better Information.<br>Faster Coordination.<br><span class="text-teal1">Care That Starts Earlier.</span></h2>
-  <p class="mt-5 text-ink2 text-lg">JanSeva connects patients, hospitals and healthcare teams to prepare for emergency care before arrival.</p>
-  <p class="mt-4 font-hand text-2xl text-teal3">Ambulance brings the patient. JanSeva prepares the care.</p>
-  <div class="mt-8 flex flex-wrap justify-center gap-3">
-   <a href="#about" class="btn rounded-full bg-teal1 text-white px-7 py-3.5 font-semibold shadow-lg shadow-teal1/25">Explore JanSeva →</a>
-   <button onclick="openAuth()" class="btn rounded-full bg-white border border-line px-7 py-3.5 font-semibold">Login / Sign Up</button>
-  </div>
- </div>
-</section>
-
-<!-- FOOTER -->
-<footer id="contact" class="bg-white border-t border-line pt-14 pb-8">
- <div class="max-w-7xl mx-auto px-4 sm:px-6 grid md:grid-cols-[1.2fr_2fr] gap-10">
-  <div><img src="/assets/01-janseva-logo.png" alt="JanSeva logo" class="h-14 w-auto"><p class="mt-3 text-sm text-ink2">People First. Health Always.</p></div>
-  <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 text-sm">
-   <div class="grid gap-2 text-ink2"><a href="#home" class="hover:text-teal1">Home</a><a href="#about" class="hover:text-teal1">About</a><a href="#how" class="hover:text-teal1">How It Works</a><a href="#features" class="hover:text-teal1">Features</a></div>
-   <div class="grid gap-2 text-ink2"><a href="#patients" class="hover:text-teal1">For Patients</a><a href="#doctors" class="hover:text-teal1">For Doctors</a><a href="#hospitals" class="hover:text-teal1">For Hospitals</a></div>
-   <div class="grid gap-2 text-ink2"><a href="#" class="hover:text-teal1">Privacy</a><a href="#" class="hover:text-teal1">Terms</a><a href="#contact" class="hover:text-teal1">Contact</a></div>
-  </div>
- </div>
- <div class="max-w-7xl mx-auto px-4 sm:px-6 mt-10 pt-6 border-t border-line flex flex-wrap justify-between gap-2 text-xs text-ink2">
-  <p>© 2026 JanSeva</p><p>Care Today. Healthier Tomorrows. <span class="text-emerg">♥</span></p>
- </div>
-</footer>
-</div><!-- /#mainSite -->
-
-<!-- DASHBOARD (injected after login) -->
-<div id="dashboard"></div>
-
-<!-- AUTH MODAL -->
-<div id="auth" class="hidden fixed inset-0 z-[60] auth-overlay p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Authentication">
- <div class="auth-shell">
-  <div class="auth-left">
-   <div class="auth-logo-wrap"><img src="/assets/01-janseva-logo.png" alt="JanSeva" class="auth-logo"></div>
-   <div>
-    <p class="auth-quote">"Care starts with the right information."</p>
-    <ul class="auth-points">
-     <li>Secure &amp; Privacy Focused</li>
-     <li>Connected Healthcare</li>
-     <li>People First</li>
-    </ul>
-   </div>
-  </div>
-  <div class="auth-right">
-<button onclick="closeAuth()" class="auth-close" aria-label="Close">
-    <i class="ri-close-line" style="font-size: 20px;"></i>
-</button>
-   <div id="stepRole" class="auth-step">
-     <h2>Welcome to JanSeva</h2>
-     <p class="sub">Choose your role to continue.</p>
-
-     <div class="role-grid auth-role-grid">
-
-      <!-- PATIENT -->
-      <button type="button" class="auth-role-card" onclick="selectRole('patient')">
-       <div class="auth-role-image">
-        <img src="/assets/05-patient.png" alt="Patient / Family">
-        <div class="auth-role-overlay"></div>
-        
-       </div>
-       <div class="auth-role-content">
-        <h3>Patient / Family</h3>
-        <p>Manage your health information and emergency details.</p>
-        <span>Continue →</span>
-       </div>
-      </button>
-
-      <!-- DOCTOR -->
-      <button type="button" class="auth-role-card" onclick="selectRole('doctor')">
-       <div class="auth-role-image">
-        <img src="/assets/04-doctor.png" alt="Doctor">
-        <div class="auth-role-overlay"></div>
-        
-       </div>
-       <div class="auth-role-content">
-        <h3>Doctor</h3>
-        <p>Manage incoming cases and coordinate patient care.</p>
-        <span>Continue →</span>
-       </div>
-      </button>
-
-      <!-- HOSPITAL -->
-      <button type="button" class="auth-role-card" onclick="selectRole('hospital')">
-       <div class="auth-role-image">
-        <img src="/assets/02-hero-hospital.png" alt="Hospital">
-        <div class="auth-role-overlay"></div>
-       
-       </div>
-       <div class="auth-role-content">
-        <h3>Hospital</h3>
-        <p>Manage emergency cases, beds, doctors and readiness.</p>
-        <span>Continue →</span>
-       </div>
-      </button>
-
-      <!-- ADMINISTRATOR -->
-      <button type="button" class="auth-role-card" onclick="selectRole('admin')">
-       <div class="auth-role-image">
-        <img src="/assets/01-janseva-logo.png" alt="Administrator">
-        <div class="auth-role-overlay"></div>
-
-       </div>
-       <div class="auth-role-content">
-        <h3>Administrator</h3>
-        <p>Manage the JanSeva healthcare network.</p>
-        <span>Continue →</span>
-       </div>
-      </button>
-
-     </div>
-    </div>
-
-   <div id="stepChoice" class="auth-step hidden">
-    <button class="back-link" onclick="goStep('stepRole')">← Change Role</button>
-    <h2><span id="choiceRoleLabel"></span></h2>
-    <div class="tab-switch">
-     <button id="tabLogin" class="active" onclick="showAuthMode('login')">Login</button>
-     <button id="tabRegister" onclick="showAuthMode('register')">Create Account</button>
-    </div>
-    <div id="modeArea" class="mt-5"></div>
-   </div>
-
-   <div id="stepSuccess" class="auth-step hidden"></div>
-  </div>
- </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/lucide.min.js" onerror="window.__nolucide=1"></script>
-<script src="/js/dashboard/dashboard.js" defer></script>
-</body>
+  </body>
 </html>
