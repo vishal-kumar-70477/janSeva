@@ -1887,3 +1887,148 @@ dialog select:focus {
   }
 }
 .back-link,.auth-role-content span {gap:8px;display:inline-flex;align-items:center} .auth-role-content span svg, .back-link svg{width:16px;height:16px}
+/* JanSeva phone layout. Append after the existing dashboard.css rules.
+   Uses the current JanSeva EJS markup and palette. */
+@media (max-width: 767px) {
+  :root {
+    --header: 64px;
+    --gutter: clamp(16px, 5.1vw, 28px);
+    --section: clamp(40px, 10vw, 56px);
+  }
+
+  /* Keep the navigation and page content on the same edges. */
+  .topbar > .wrap { gap: 8px; }
+  .topbar .brand img { max-width: min(27vw, 108px); }
+  .nav-actions { gap: 8px; }
+  .topbar .btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: .875rem;
+  }
+  #mmenu-toggle {
+    border: 1px solid var(--line);
+    background: var(--ivory);
+    flex-shrink: 0;
+  }
+  #mmenu-toggle svg { width: 22px; height: 22px; }
+  #mmenu-toggle[aria-expanded="true"] { background: var(--wash); }
+  #mmenu .wrap { padding-block: 8px 16px; }
+  html { scroll-padding-top: calc(var(--header) + 16px + env(safe-area-inset-top, 0px)); }
+
+  /* Give the photo the same width as the text. */
+  .hero { padding-block: 32px 40px; gap: 16px; }
+  .hero .eyebrow {
+    margin-bottom: 14px;
+    font-size: clamp(.625rem, 2.8vw, .75rem);
+    line-height: 1.5;
+    letter-spacing: .09em;
+    gap: 8px;
+  }
+  .hero .pulse { width: 32px; height: 18px; }
+  .hero h1 {
+    font-size: clamp(1.8rem, 9.05vw, 3.25rem);
+    line-height: 1.12;
+    letter-spacing: -.028em;
+  }
+  .hero .lead, #about .lead {
+    font-size: 1rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .hero .lead { margin-top: 20px; }
+  .hero-photo {
+    width: 100%;
+    aspect-ratio: 1.55;
+    border-radius: 18px 48px;
+  }
+  .hero-photo::before { inset: 0; }
+  .hero-photo img { object-position: 50% 50%; }
+
+  /* A single prominent action followed by a lighter, tappable link. */
+  .hero .actions {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 4px;
+  }
+  .hero .actions .btn {
+    width: 100%;
+    padding: 10px 16px;
+    min-height: 50px;
+    font-size: 1rem;
+  }
+  .hero .actions a.btn {
+    min-height: 44px;
+    padding-block: 8px;
+    font-size: .9375rem;
+    border: 0;
+    gap: 8px;
+  }
+  .hero .actions a svg { width: 18px; height: 18px; }
+
+  /* Shorter cards keep the icon next to the heading. */
+  #about .section-head { gap: 12px; }
+  #about .eyebrow { margin-bottom: 12px; font-size: .6875rem; }
+  #about h2 {
+    font-size: clamp(1.45rem, 7.05vw, 2.25rem);
+    letter-spacing: -.02em;
+    line-height: 1.16;
+    text-wrap: initial;
+  }
+  #features, #privacy .cards { margin-top: 22px; gap: 12px; }
+  #features .card, #privacy .card {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 8px 12px;
+    align-items: center;
+    border-radius: 14px;
+    border-color: var(--line);
+  }
+  .cards .card .symbol {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .cards .card .symbol svg { width: 22px; height: 22px; }
+  #features .card h3, #privacy .card h3 {
+    margin: 0;
+    min-height: 0;
+    font-size: clamp(1.125rem, 4.95vw, 1.3125rem);
+    line-height: 1.2;
+    text-wrap: pretty;
+  }
+  .cards .card p {
+    grid-column: 1 / -1;
+    align-self: start;
+    font-size: .9375rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* Let long labels wrap without squeezing status icons. */
+  .rows > div { flex-wrap: wrap; gap: 4px 12px; }
+  .rows dd { margin-inline-start: auto; }
+  .rows dt, .rows dd, .compare td { overflow-wrap: anywhere; }
+  .sheet .actions .btn { min-height: 48px; }
+  .journey summary { padding-block: 8px; }
+  .journey .num { align-self: center; }
+  .cta .actions { width: 100%; gap: 12px; }
+  .cta .actions .btn { flex: 1 1 180px; }
+}
+@media (max-width: 359px) {
+  .hero .eyebrow { letter-spacing: .045em; }
+  .hero .pulse { width: 26px; }
+  #features .card, #privacy .card { padding: 14px; }
+  .topbar .btn { padding-inline: 10px; }
+}
+@media (min-width: 540px) and (max-width: 767px) {
+  .hero .actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .hero .actions a.btn { border: 1px solid var(--green); min-height: 50px; }
+  .hero { gap: 24px; }
+}
